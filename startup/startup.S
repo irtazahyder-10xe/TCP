@@ -5,12 +5,6 @@
 	.type _start, @function
 	.option norvc
 _start:
-	/* Checking HART ID, and making only the 0th core do initialization */
-	csrr t0, mhartid
-	bnez t0, 3f
-
-	/* TODO: Add multi hart logic */
-
 	/* Initializing stack and global pointer */
 	la sp, _estack
 
@@ -100,6 +94,10 @@ _start:
 
 	li t0, 0x0F
 	csrs pmpcfg0, t0
+
+	/* Checking HART ID, and making only the 0th core do initialization */
+	csrr t0, mhartid
+	bnez t0, 3f
 
 	/* Initializing the uart */
 	call init_uart

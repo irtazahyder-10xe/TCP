@@ -2,42 +2,37 @@
 #include <stdbool.h>
 
 #include "uart.h"
-
-typedef enum EIIMode {
-    S = 9,
-    VS = 10,
-    M = 11
-} EIIMode;
+#include "riscv_encoding.h"
+#include "interrupt_log.h"
 
 uintptr_t *c_trap_handler(uint64_t mcause, uint64_t mstatus, uintptr_t *mepc);
 
 static void external_interrupt_handler(EIIMode exp_code)
 {
     // TODO: Program seperate interrupt handling routines for M, S, VS
-    uint64_t eiid = 0;
-    printf("MODE: ");
+    // TODO: Change inline assembly to use macros in riscv_encoding.h instead
+    EIIMode mode;
+    uint64_t eiid;
+    uint64_t hartid = read_csr(mhartid);
+
     switch (exp_code) {
     case S:
-            printf("Supervisor\n");
+            mode = S;
             __asm__ volatile ("csrrw %0, stopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     case VS:
-            printf("Virtual Supervisor\n");
+            mode = VS;
             __asm__ volatile ("csrrw %0, vstopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     case M:
-            printf("Machine\n");
+            mode = M;
             __asm__ volatile ("csrrw %0, mtopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     }
-
-    /* Fetching the eiid of the external interrupt */
-    /* NOTE: Write to mtopei automatically clears the interrupt pending bit */
-    eiid >>= 16;
-    printf("--------------------\nMinor identity: %d\n--------------------\n", eiid);
+    add_intr_log(mode, eiid >> 16, hartid);
 }
 
 static void exception_handler(uint64_t exp_code, uint64_t mstatus, uint64_t *mepc)
@@ -61,9 +56,11 @@ uintptr_t *c_trap_handler(uint64_t mcause, uint64_t mstatus, uintptr_t *mepc)
     //        is_interrupt ? "Interrupt" : "Exception",
     //        exp_code);
 
-    if (is_interrupt && (9 <= exp_code && exp_code <= 11))
+    if (is_interrupt && (9 <= exp_code && exp_code <= 11)) {
         external_interrupt_handler((EIIMode) exp_code);
-    else if (!is_interrupt)
+    } else if (!is_interrupt) {
         exception_handler(exp_code, mstatus, mepc);
+    }
+
     return mepc;
 }

@@ -128,11 +128,6 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
         return;
     }
 
-    printf("\n~~~~~~~~~~~~~~~~\n"
-           "Writing to Interrupt Domain \"%s\""
-           "\n~~~~~~~~~~~~~~~~\n",
-           irq_domain->name);
-
     hart_index &= 0x3FFFUL;
     guest_index &= 0x3FUL;
     uint32_t target, setip_k, lsb_irq, bit_mask;

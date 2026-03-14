@@ -10,7 +10,13 @@ MACHINE := -M virt,aia=aplic-imsic
 ifeq ($(IDM_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 endif
-CPUS := -cpu rv64,c=off -smp 1,cores=1,threads=1 -m maxmem=16G
+
+HARTS := 1
+ifeq ($(HART_TEST),true)
+	HARTS := 2
+endif
+
+CPUS := -cpu rv64,c=off -smp 1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg
 DEVICE := 
 BACKEND := -serial mon:stdio
@@ -38,12 +44,15 @@ ENV_DIR := env
 
 BUILD_DIR := build
 SRC_DIR := src
+TEST_DIR := tests
 ASM_DIR := startup
 
 ASM_FILES := $(wildcard $(ASM_DIR)/*.S)
-C_FILES := $(wildcard $(SRC_DIR)/*.c)
+SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
+TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
 OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
-	     $(patsubst src/%.c,build/%.o,$(C_FILES))
+	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
+	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES))
 
 BOOT_FILE := bin/boot.elf
 DTB ?=
@@ -121,6 +130,11 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p build
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
 
+$(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
+	@mkdir -p build
+	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
+
 $(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
 	@mkdir -p build
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
+
