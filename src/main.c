@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "multihart_test.h"
 #include "deleg_test.h"
 #include "uart.h"
 
@@ -7,7 +8,10 @@ void change_privilege(uint8_t priv_mode);
 
 int main()
 {
-    if (!delegation_test()) {
+    int exit_status = 0;
+    exit_status = multihart_test();
+
+    if (!exit_status) {
         printf("All tests have successfully passed!");
     } else {
         printf("Some test has failed!");

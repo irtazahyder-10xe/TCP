@@ -1,5 +1,7 @@
 #include <stdint.h>
 
+#define LOG_SIZE 20
+
 typedef enum EIIMode {
     S = 9,
     VS,
@@ -12,8 +14,9 @@ typedef struct InterruptInfo {
     uint64_t hartid;
 } InterruptInfo;
 
-#define LOG_SIZE 10
-extern InterruptInfo intr_history[LOG_SIZE];
+void srand(uint32_t seed);
+
+uint32_t rand(void);
 
 void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid);
 

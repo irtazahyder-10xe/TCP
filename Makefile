@@ -7,16 +7,13 @@ QEMU_FLAGS := --cpu=x86_64 --enable-debug
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
 MACHINE := -M virt,aia=aplic-imsic
-ifeq ($(IDM_TEST),true)
+ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 endif
 
-HARTS := 1
-ifeq ($(HART_TEST),true)
-	HARTS := 2
-endif
+HARTS ?= 1
 
-CPUS := -cpu rv64,c=off -smp 1,cores=$(HARTS),threads=1 -m maxmem=16G
+CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg
 DEVICE := 
 BACKEND := -serial mon:stdio
@@ -56,7 +53,6 @@ OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
 
 BOOT_FILE := bin/boot.elf
 DTB ?=
-
 # xxx-softmmu for system emulation
 # xxx-linux-user for user emulation
 .PHONY: help, build_env, clean_env, build, clean, run_vm, dtb_to_dts, gdb, clean
@@ -132,7 +128,7 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 	@mkdir -p build
-	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
+	@$(GCC) $(CFLAGS) -DHARTS=$(HARTS) -DDELEG_TEST -fno-builtin -c $< -o $@
 
 $(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
 	@mkdir -p build

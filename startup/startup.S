@@ -7,10 +7,14 @@
 _start:
 	/* Initializing stack and global pointer */
 	la sp, _estack
+	csrr t0, mhartid
+	li t1, __stack_size
+	mul t0, t0, t1
+	sub sp, sp, t0
 
 	.option push
 	.option norelax
-	la gp, _global_pointer
+	la gp, __global_pointer
 	.option pop
 
 	/* Initialize trap handler, and using direct mode */
@@ -183,4 +187,10 @@ end:
 
 3:
 	wfi
+	/* Unlocking hart 1 as it is in wfi state when hart N is invoked */
+	li a0, 1
+	li a1, 0
+	li a2, 0
+	li a3, 1
+	call aplic_send_msi
 	j 3b
