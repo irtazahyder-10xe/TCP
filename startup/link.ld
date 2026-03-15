@@ -14,13 +14,13 @@ SECTIONS
 	  *(.text)
   }> DRAM
   .rodata : {
-    _global_pointer = .;
+    __global_pointer = .;
     *(.rodata)
     *(.srodata)
   }> DRAM
   .data ALIGN (0x1000) : {
     _sstack = .;
-    . += 4K;
+    . += 512K;
     _estack = .;
 	  *(.data)
   }> DRAM

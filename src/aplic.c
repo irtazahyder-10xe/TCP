@@ -7,9 +7,17 @@
 #include "uart.h"
 
 #define NULL 0
+/* 4 bits hence max value can be 0xf */
+#define LHXW 0xF
+#define HHXW 0xF
 
 /* Limit of IRQ_DOMAINS is the same as IRQ_DOMAINS_PER_SOCKET in hw/riscv/virt.h */
+
+#ifdef DELEG_TEST
 #define IRQ_DOMAINS 5
+#else
+#define IRQ_DOMAINS 2
+#endif
 
 typedef struct IrqDomain {
     char name[10]; /*< name in format <mode>_<child_idx>,<parent_idx>*/
@@ -19,6 +27,7 @@ typedef struct IrqDomain {
     uint32_t child_idx[IRQ_DOMAINS];
 } IrqDomain;
 
+#ifdef DELEG_TEST
 IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"ROOT",    true,   ROOT_MIRQ_DOMAIN,   -1, {1, 2}},
     {"M_0,0",   true,   L0_MIRQ_DOMAIN,     0,  {3, 4}},
@@ -26,6 +35,13 @@ IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"M_0,1",   true,   L1_MIRQ_DOMAIN,     1,  {}},
     {"S_1,1",   false,  L1_SIRQ_DOMAIN,     1,  {}},
 };
+#else
+IrqDomain irq_domain_table[IRQ_DOMAINS] = {
+    {"ROOT",    true,   ROOT_MIRQ_DOMAIN,   -1, {1}},
+    {"S_0,0",   false,  L0_SIRQ_DOMAIN,     0,  {}},
+};
+#endif /* if DELEG_TEST */
+
 
 static IrqDomain *src_irq_domain(uint32_t irq_src)
 {
@@ -58,10 +74,13 @@ void aplic_init(uint32_t irq_src_count)
 {
     /* ============ ROOT DOMAIN SETTINGS ============ */
     /* Setting mmsiaddrcfg & mmsiaddrcfgh */
+    uint32_t mmsicfgaddrh = (LHXW & APLIC_xMSICFGADDRH_LHXW_MASK) <<
+                            APLIC_xMSICFGADDRH_LHXW_SHIFT;
+
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_MMSICFGADDR,
                     0, MACHINE_IF_ADDR >> 12);
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_MMSICFGADDRH,
-                    0, 0);
+                    0, mmsicfgaddrh);
 
     /* Setting smsiaddrcfg & smsiaddrcfgh */
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_SMSICFGADDR,
