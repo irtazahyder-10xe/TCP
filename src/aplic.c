@@ -147,7 +147,7 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
         lsb_irq = base_irq_src % 32;
         bit_mask = (uint32_t) (-1L << lsb_irq);
         if (lsb_irq + irq_count < 32) {
-            bit_mask &= (uint32_t) ((1UL << (lsb_irq + irq_count)) - 1);
+            bit_mask &= (uint32_t) ((1UL << (max_irq_src % 32)) - 1);
         }
 
         mmio_write_word(irq_domain->base_addr + APLIC_SETIP_BASE,
