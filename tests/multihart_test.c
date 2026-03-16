@@ -29,12 +29,19 @@ int multihart_test()
     /* For testing multiple harts run `make run_vm HARTS = N` */
 #ifdef HARTS
     for (uint32_t hart_idx = 1; hart_idx < HARTS; hart_idx++) {
-        intr_src_base = (rand() % (IRQ_SRC_MAX - 11)) + 1;
+        intr_src_base = (rand() % (IRQ_SRC_MAX - intrs)) + 1;
         printf("Testing sending MSIs to hart %d: [%d, %d]\n",
                hart_idx, intr_src_base, intr_src_base + intrs);
         aplic_send_Nmsi(intr_src_base, intrs, hart_idx, 0);
-        /* Waiting for hart 1 to service all the interrupts */
-        __asm__ volatile ("wfi");
+
+        while (1) {
+            acquire_mutex((uintptr_t) &mutex);
+            if (intr_history_count >= intrs) {
+                break;
+            }
+            release_mutex((uintptr_t) &mutex);
+        }
+        release_mutex((uintptr_t) &mutex);
 
         for (uint64_t i = 0; i < intrs; i++) {
             log = get_intr_log(i);
