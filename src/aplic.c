@@ -109,6 +109,36 @@ void aplic_init(uint32_t irq_src_count)
     }
 }
 
+void aplic_setip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
+{
+    mmio_write_word(irq_domain + APLIC_SETIP_BASE,
+                    k, bit_mask);
+}
+
+void aplic_setie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
+{
+    mmio_write_word(irq_domain + APLIC_SETIE_BASE, k, bit_mask);
+}
+
+void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
+{
+    mmio_write_word(irq_domain + APLIC_CLRIE_BASE, k, bit_mask);
+}
+
+void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
+                      uint32_t guest_index, uint32_t eiid)
+{
+    hart_index &= 0x3FFFUL;
+    guest_index &= 0x3FUL;
+    eiid &= 0x7FFUL;
+
+    uint32_t target = hart_index << APLIC_TARGET_HART_IDX_SHIFT;
+    target |= guest_index << APLIC_TARGET_GUEST_IDX_SHIFT;
+    target |= eiid;
+
+    mmio_write_word(irq_domain + APLIC_TARGET_BASE, k, target);
+}
+
 void aplic_send_msi(uint32_t irq_src, uint32_t hart_index,
                     uint32_t guest_index, uint32_t eiid)
 {
@@ -121,16 +151,8 @@ void aplic_send_msi(uint32_t irq_src, uint32_t hart_index,
         return;
     }
 
-    hart_index &= 0x3FFFUL;
-    guest_index &= 0x3FUL;
-    eiid &= 0x7FFUL;
-
-    uint32_t target = hart_index << APLIC_TARGET_HART_IDX_SHIFT;
-    target |= guest_index << APLIC_TARGET_GUEST_IDX_SHIFT;
-    target |= eiid;
-
-    mmio_write_word(irq_domain->base_addr + APLIC_TARGET_BASE,
-                    irq_src - 1, target);
+    aplic_set_target(irq_domain->base_addr, irq_src - 1, hart_index,
+                     guest_index, eiid);
     mmio_write_word(irq_domain->base_addr + APLIC_SETIPNUM,
                     0, irq_src);
 }
@@ -149,16 +171,11 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
 
     hart_index &= 0x3FFFUL;
     guest_index &= 0x3FUL;
-    uint32_t target, setip_k, lsb_irq, bit_mask;
+    uint32_t setip_k, lsb_irq, bit_mask;
     uint32_t max_irq_src = base_irq_src + irq_count;
 
     for (uint32_t i = base_irq_src; (i < max_irq_src) && (i < IRQ_SRC_MAX); i++) {
-        target = hart_index << APLIC_TARGET_HART_IDX_SHIFT;
-        target |= guest_index << APLIC_TARGET_GUEST_IDX_SHIFT;
-        /* Setting EID to value of the interrupt generated */
-        target |= (uint32_t) (i);
-        mmio_write_word(irq_domain->base_addr + APLIC_TARGET_BASE,
-                        i - 1, target);
+        aplic_set_target(irq_domain->base_addr, i - 1, hart_index, guest_index, i);
     }
 
     do {
@@ -169,8 +186,7 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
             bit_mask &= (uint32_t) ((1UL << (max_irq_src % 32)) - 1);
         }
 
-        mmio_write_word(irq_domain->base_addr + APLIC_SETIP_BASE,
-                        setip_k, bit_mask);
+        aplic_setip(irq_domain->base_addr, setip_k, bit_mask);
         base_irq_src += 32 - lsb_irq;
     } while (base_irq_src < max_irq_src);
 }
@@ -250,12 +266,3 @@ void aplic_Nirq_delegate(uint32_t base_irq_src, uint32_t irq_count,
     }
 }
 
-void aplic_setie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
-{
-    mmio_write_word(irq_domain + APLIC_SETIE_BASE, k, bit_mask);
-}
-
-void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
-{
-    mmio_write_word(irq_domain + APLIC_CLRIE_BASE, k, bit_mask);
-}

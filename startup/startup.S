@@ -126,6 +126,10 @@ _start:
 	.type trap_handler, @function
 	.option norvc
 trap_handler:
+	// Add a0 and ra to stack
+	la a0, trap_mutex
+	call acquire_mutex
+
 	PUSH_ALL mscratch
 	csrr a0, mcause
 	csrr a1, mstatus
@@ -135,6 +139,9 @@ trap_handler:
 	csrw mepc, a0
 
 	POP_ALL mscratch
+
+	la a0, trap_mutex
+	call release_mutex
 
 	mret
 	.size trap_handler, .-trap_handler

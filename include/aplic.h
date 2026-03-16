@@ -85,6 +85,47 @@
 void aplic_init(uint32_t irq_src_count);
 
 /**
+ * @brief Sets interrupts to pending irq_domain based on bit_mask
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of setip[k] MMR to set
+ * @param bit_mask 32-bit mask to set the 32 bit MMR setie[k]
+ */
+void aplic_setip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
+
+/**
+ * @brief Enables interrupt in irq_domain based on bit_mask
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of setie[k] MMR to set
+ * @param bit_mask 32-bit mask to set the 32 bit MMR setie[k]
+ */
+void aplic_setie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
+
+/**
+ * @brief Disables interrupt in irq_domain based on bit_mask
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of clrie[k] MMR to set
+ * @param bit_mask 32-bit mask to set the 32 bit MMR clrie[k]
+ */
+void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
+
+/**
+ * @brief Sets target register for irq_domain for interrupt source k - 1
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of clrie[k] MMR to set
+ * @param hart_index Target hart id
+ * @param guest_index If hypervisor implemented, the target guest interrupt
+ *                    file
+ * @param eiid target[i] registers external interrupt ID shown when interrupt
+ *             serviced.
+ */
+void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
+                      uint32_t guest_index, uint32_t eiid);
+
+/**
  * @brief Send irq_src as MSI to delegated IMSIC
  *
  * @param irq_src Interrupt source number
@@ -144,21 +185,3 @@ void aplic_conf_sourcecfg(uint32_t irq_src, uintptr_t irq_domain,
  */
 void aplic_Nirq_delegate(uint32_t base_irq_src, uint32_t irq_count,
                          uint32_t child_index);
-
-/**
- * @brief Enables interrupt in irq_domain based on bit_mask
- *
- * @param irq_domain Interrupt Domain address
- * @param k Index of setie[k] MMR to set
- * @param bit_mask 32-bit mask to set the 32 bit MMR setie[k]
- */
-void aplic_setie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
-
-/**
- * @brief Disables interrupt in irq_domain based on bit_mask
- *
- * @param irq_domain Interrupt Domain address
- * @param k Index of clrie[k] MMR to set
- * @param bit_mask 32-bit mask to set the 32 bit MMR clrie[k]
- */
-void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);

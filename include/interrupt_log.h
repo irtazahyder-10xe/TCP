@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#define LOG_SIZE 20
+#define LOG_SIZE 32
 
 typedef enum EIIMode {
     S = 9,
@@ -14,8 +14,9 @@ typedef struct InterruptInfo {
     uint64_t hartid;
 } InterruptInfo;
 
-extern uint64_t mutex;
 extern uint64_t intr_history_count;
+extern uint64_t intr_history_count_mutex;
+extern uint64_t trap_mutex;
 
 void acquire_mutex(uintptr_t mutex_addr);
 

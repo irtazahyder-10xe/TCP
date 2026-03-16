@@ -9,6 +9,7 @@ void change_privilege(uint8_t priv_mode);
 int main()
 {
     int exit_status = 0;
+    // exit_status = delegation_test();
     exit_status = multihart_test();
 
     if (!exit_status) {
