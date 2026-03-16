@@ -188,9 +188,4 @@ end:
 3:
 	wfi
 	/* Unlocking hart 1 as it is in wfi state when hart N is invoked */
-	li a0, 1
-	li a1, 0
-	li a2, 0
-	li a3, 1
-	call aplic_send_msi
 	j 3b

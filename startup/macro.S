@@ -1,5 +1,5 @@
 /* CONSTANTS */
-.equ __stack_size, 0x400
+.equ __stack_size, 0x1000
 
 .equ test_dev_addr, 0x100000
 .equ test_dev_poweroff, 0x5555

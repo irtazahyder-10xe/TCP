@@ -3,6 +3,29 @@
 #include <stdint.h>
 
 #include "uart.h"
+/* ================ MUTEX ================ */
+uint64_t mutex = 0;
+
+void acquire_mutex(uintptr_t mutex_addr)
+{
+    uint64_t *addr = (uint64_t *) mutex_addr;
+    __asm__ volatile ("li t0, 1                 \n\t"
+                      "1:                       \n\t"
+                      "ld t1, %0                \n\t"
+                      "bnez t1, 1b              \n\t"
+                      "amoswap.d.aq t1, t0, %0  \n\t"
+                      "bnez t1, 1b"
+                      ::"A" (*addr):"memory", "t1", "t0");
+}
+
+void release_mutex(uintptr_t mutex_addr)
+{
+    uint64_t *addr = (uint64_t *) mutex_addr;
+    __asm__ volatile ("amoswap.d.rl zero, zero, %0"
+                      ::"A" (*addr):"memory");
+}
+
+/* ================ RAND ================ */
 /* Parameters for random number generator using LCG */
 #define RAND_MAX    (1 << 30)
 static uint32_t _seed;
@@ -20,12 +43,15 @@ uint32_t rand()
 }
 
 
+/* ================ LOG ================ */
 InterruptInfo intr_history[LOG_SIZE];
-uint64_t intr_history_count = 0;
+uint64_t intr_history_count;
 
 void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid)
 {
-    if (intr_history_count > LOG_SIZE) {
+    acquire_mutex((uintptr_t) &mutex);
+    if (intr_history_count >= LOG_SIZE) {
+        release_mutex((uintptr_t) &mutex);
         return;
     }
 
@@ -33,11 +59,14 @@ void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid)
     intr_history[intr_history_count].eiid = eiid;
     intr_history[intr_history_count].hartid = hartid;
     intr_history_count++;
+    release_mutex((uintptr_t) &mutex);
 }
 
 void clear_intr_log()
 {
+    acquire_mutex((uintptr_t) &mutex);
     intr_history_count = 0;
+    release_mutex((uintptr_t) &mutex);
 }
 
 InterruptInfo *get_intr_log(uint64_t index)
