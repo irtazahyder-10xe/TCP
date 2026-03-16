@@ -16,7 +16,6 @@ typedef struct InterruptInfo {
 
 extern uint64_t intr_history_count;
 extern uint64_t intr_history_count_mutex;
-extern uint64_t trap_mutex;
 
 void acquire_mutex(uintptr_t mutex_addr);
 

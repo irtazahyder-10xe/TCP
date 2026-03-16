@@ -23,13 +23,6 @@ _start:
 	li t0, 0x3
 	csrc mtvec, t0
 
-	/* Setting up the scratch registers */
-	la t0, _mscratch
-	csrw mscratch, t0
-
-	la t0, _sscratch
-	csrw sscratch, t0
-	
 	/* Enabling global and local interrupts */
 	li t0, MSTATUS_SIE
 	ori t0, t0, MSTATUS_SPIE
@@ -126,11 +119,8 @@ _start:
 	.type trap_handler, @function
 	.option norvc
 trap_handler:
-	// Add a0 and ra to stack
-	la a0, trap_mutex
-	call acquire_mutex
-
-	PUSH_ALL mscratch
+	/* Add a0 and ra to stack */
+	PUSH_ALL
 	csrr a0, mcause
 	csrr a1, mstatus
 	csrr a2, mepc
@@ -138,10 +128,7 @@ trap_handler:
 	call c_trap_handler
 	csrw mepc, a0
 
-	POP_ALL mscratch
-
-	la a0, trap_mutex
-	call release_mutex
+	POP_ALL
 
 	mret
 	.size trap_handler, .-trap_handler
