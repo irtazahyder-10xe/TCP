@@ -4,7 +4,7 @@
 
 #include "uart.h"
 /* ================ MUTEX ================ */
-uint64_t mutex = 0;
+uint64_t intr_history_count_mutex = 0;
 
 void acquire_mutex(uintptr_t mutex_addr)
 {
@@ -42,35 +42,34 @@ uint32_t rand()
     return (_seed >> 16) & 0x7FFF; 
 }
 
-
 /* ================ LOG ================ */
 InterruptInfo intr_history[LOG_SIZE];
 uint64_t intr_history_count;
 
 void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid)
 {
-    acquire_mutex((uintptr_t) &mutex);
+    acquire_mutex((uintptr_t) &intr_history_count_mutex);
     if (intr_history_count >= LOG_SIZE) {
-        release_mutex((uintptr_t) &mutex);
+        release_mutex((uintptr_t) &intr_history_count_mutex);
         return;
     }
 
-    intr_history[intr_history_count].mode = mode;
-    intr_history[intr_history_count].eiid = eiid;
-    intr_history[intr_history_count].hartid = hartid;
+    intr_history[eiid % LOG_SIZE].mode = mode;
+    intr_history[eiid % LOG_SIZE].eiid = eiid;
+    intr_history[eiid % LOG_SIZE].hartid = hartid;
     intr_history_count++;
-    release_mutex((uintptr_t) &mutex);
+    release_mutex((uintptr_t) &intr_history_count_mutex);
 }
 
 void clear_intr_log()
 {
-    acquire_mutex((uintptr_t) &mutex);
+    acquire_mutex((uintptr_t) &intr_history_count_mutex);
     intr_history_count = 0;
-    release_mutex((uintptr_t) &mutex);
+    release_mutex((uintptr_t) &intr_history_count_mutex);
 }
 
-InterruptInfo *get_intr_log(uint64_t index)
+InterruptInfo *get_intr_log(uint64_t eiid)
 {
-    return (index < LOG_SIZE) ? &intr_history[index] : 0;
+    return &intr_history[eiid % LOG_SIZE];
 }
 

@@ -9,6 +9,7 @@
 int delegation_test()
 {
     InterruptInfo *log;
+    uint32_t eiid;
     printf("\n========= SINGLE INTERRUPT TEST =========\n");
     aplic_send_msi(64, 0, 0, 64);
     log = get_intr_log(0);
@@ -21,10 +22,10 @@ int delegation_test()
 
     printf("\n========= MULTIPLE INTERRUPT TEST =========\n");
     aplic_send_Nmsi(30, 5, 0, 0);
-    for (uint64_t i = 0; i < 5; i++) {
-        log = get_intr_log(i + 1);
+    for (eiid = 30; eiid < 35; eiid++) {
+        log = get_intr_log(eiid);
         if (!log ||
-            !(log->mode == M && log->eiid == (30 + i) && log->hartid == 0)) {
+            !(log->mode == M && log->eiid == eiid && log->hartid == 0)) {
             return -1;
         }
     }
@@ -47,13 +48,14 @@ int delegation_test()
     uint64_t S1_0_intr[] = { 60, 62, 63, 64 };
     uint64_t M0_1_intr[] = { 50, 51, 52, 54 };
     uint64_t S1_1_intr[] = { 55, 56, 58, 59};
+    int i;
 
     printf("\n~~~~~~~~~~~~~~~~\n"
            "Writing to Interrupt Domain \"M0_1\""
            "\n~~~~~~~~~~~~~~~~\n");
     aplic_send_Nmsi(50, 5, 0, 0);
-    for (uint64_t i = 0; i < 4; i++) {
-        log = get_intr_log(i);
+    for (i = 0; i < 4; i++) {
+        log = get_intr_log(M0_1_intr[i]);
         if (!log ||
             !(log->mode == M && log->eiid == M0_1_intr[i] &&
             log->hartid == 0)) {
@@ -67,8 +69,8 @@ int delegation_test()
            "Writing to Interrupt Domain \"S1_1\""
            "\n~~~~~~~~~~~~~~~~\n");
     aplic_send_Nmsi(55, 5, 0, 0);
-    for (uint64_t i = 0; i < 4; i++) {
-        log = get_intr_log(i);
+    for (i = 0; i < 4; i++) {
+        log = get_intr_log(S1_1_intr[i]);
         if (!log ||
             !(log->mode == S && log->eiid == S1_1_intr[i] &&
             log->hartid == 0)) {
@@ -82,8 +84,8 @@ int delegation_test()
            "Writing to Interrupt Domain \"S1_0\""
            "\n~~~~~~~~~~~~~~~~\n");
     aplic_send_Nmsi(60, 5, 0, 0);
-    for (uint64_t i = 0; i < 4; i++) {
-        log = get_intr_log(i);
+    for (i = 0; i < 4; i++) {
+        log = get_intr_log(S1_0_intr[i]);
         if (!log ||
             !(log->mode == S && log->eiid == S1_0_intr[i] &&
             log->hartid == 0)) {
@@ -97,8 +99,8 @@ int delegation_test()
            "Writing to Interrupt Domain \"ROOT\""
            "\n~~~~~~~~~~~~~~~~\n");
     aplic_send_Nmsi(65, 5, 0, 0);
-    for (uint64_t i = 0; i < 5; i++) {
-        log = get_intr_log(i);
+    for (i = 0; i < 5; i++) {
+        log = get_intr_log(ROOT_intr[i]);
         if (!log ||
             !(log->mode == M && log->eiid == ROOT_intr[i] &&
             log->hartid == 0)) {

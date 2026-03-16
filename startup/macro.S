@@ -33,27 +33,25 @@
 .altmacro
 
 .macro PUSH from=1, to=31
-  sd x\from, 8*\from(t0)
+  sd x\from, 16*\from(sp)
   .if \to - \from
     PUSH %(\from+1), \to
   .endif
 .endm
 
-.macro PUSH_ALL scratch
-  csrrw t0, scratch, t0
+.macro PUSH_ALL
+  addi sp, sp, -512
   PUSH 1, 31
-  csrrw t0, scratch, t0
 .endm
 
 .macro POP from=1, to=31
-  ld x\from, 8*\from(t0)
+  ld x\from, 16*\from(sp)
   .if \to - \from
     POP %(\from+1), \to
   .endif
 .endm
 
-.macro POP_ALL scratch
-  csrrw t0, scratch, t0
+.macro POP_ALL
   POP 1, 31
-  csrrw t0, scratch, t0
+  addi sp, sp, 512
 .endm

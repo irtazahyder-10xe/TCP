@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 
+TESTFLAGS = -DHARTS=$(HARTS)
 # =================== QEMU ===================
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
@@ -9,6 +10,7 @@ DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
 MACHINE := -M virt,aia=aplic-imsic
 ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
+	TESTFLAGS := -DDELEG_TEST=$(DELEG_TEST)
 endif
 
 HARTS ?= 1
@@ -25,16 +27,18 @@ BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 PREFIX := riscv64-unknown-elf
 GCC := $(PREFIX)-gcc
 OBJDUMP := $(PREFIX)-objdump
+ASM := $(PREFIX)-as
 RISCV_GDB := $(PREFIX)-gdb
 x86_GDB := gdb
 
 CPATH := ./include
 LDFLAGS := -fdata-sections -Wl,--gc-sections
+ASFLAGS := -march=rv64g -mabi=lp64
 CFLAGS := -march=rv64g -mabi=lp64 -mcmodel=medany -g -I $(CPATH) \
 	  -Wall -Werror -Wcast-align -Wconversion -Wrestrict -Wrestrict \
 	  -Wconversion -Wsign-conversion -Wshadow -Wpointer-arith -Wcast-align \
 	  -Wmissing-prototypes -gdwarf -O2 -Wimplicit-fallthrough -Wformat=2 \
-	  -Wformat-security $(LDFLAGS)
+	  -Wformat-security $(LDFLAGS) $(TESTFLAGS)
 
 TARGETS := "riscv32-softmmu,riscv64-softmmu"
 ENV_DIR := env
@@ -128,9 +132,9 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 	@mkdir -p build
-	@$(GCC) $(CFLAGS) -DHARTS=$(HARTS) -DDELEG_TEST -fno-builtin -c $< -o $@
+	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
 
 $(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
 	@mkdir -p build
-	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
+	@$(ASM) $(ASFLAGS) -g $< -o $@
 

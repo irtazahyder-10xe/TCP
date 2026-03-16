@@ -20,7 +20,7 @@ SECTIONS
   }> DRAM
   .data ALIGN (0x1000) : {
     _sstack = .;
-    . += 512K;
+    . += 2048K;
     _estack = .;
 	  *(.data)
   }> DRAM
