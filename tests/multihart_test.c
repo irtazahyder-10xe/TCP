@@ -10,7 +10,7 @@ int multihart_test()
 {
     InterruptInfo *log;
     uint32_t intrs = 10;
-    uint32_t hart_idx, eiid, setip_mask;
+    uint32_t eiid;
 
     uint32_t intr_src_base = (rand() % (IRQ_SRC_MAX - 11)) + 1;
     printf("Testing sending MSIs to hart 0: [%d, %d]\n",
@@ -29,6 +29,7 @@ int multihart_test()
 
     /* For testing multiple harts run `make run_vm HARTS = N` */
 #ifdef HARTS
+    uint32_t hart_idx, setip_mask;
     /* Testing each hart induvidually at random range of interrupts */
     for (hart_idx = 1; hart_idx < HARTS; hart_idx++) {
         intr_src_base = (rand() % (IRQ_SRC_MAX - intrs)) + 1;
