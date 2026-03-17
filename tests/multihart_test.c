@@ -10,7 +10,7 @@ int multihart_test()
 {
     InterruptInfo *log;
     uint32_t intrs = 10;
-    uint32_t hart_idx, eiid, clrie_mask, setip_mask;
+    uint32_t hart_idx, eiid, setip_mask;
 
     uint32_t intr_src_base = (rand() % (IRQ_SRC_MAX - 11)) + 1;
     printf("Testing sending MSIs to hart 0: [%d, %d]\n",
@@ -29,7 +29,7 @@ int multihart_test()
 
     /* For testing multiple harts run `make run_vm HARTS = N` */
 #ifdef HARTS
-    /* Testing each hart induvidually */
+    /* Testing each hart induvidually at random range of interrupts */
     for (hart_idx = 1; hart_idx < HARTS; hart_idx++) {
         intr_src_base = (rand() % (IRQ_SRC_MAX - intrs)) + 1;
         printf("Testing sending MSIs to hart %d: [%d, %d]\n",
@@ -58,43 +58,33 @@ int multihart_test()
     }
 
     /**
-     * Assigning 1 interrupt to each hart, and triggerring multiple hart's interrupt simultaenously
-     * The eiid would be hart_idx + 1
-     * We need to wrap around as APLIC only supports max sources of 96
-     */
-
-    for (hart_idx = 0; hart_idx < HARTS; hart_idx++) {
-        aplic_set_target(ROOT_MIRQ_DOMAIN, hart_idx, hart_idx, 0, hart_idx + 1);
-    }
-
-    for (eiid = 0; eiid < HARTS + 1; eiid += 32) {
-        clrie_mask = 0x0;
-        if (eiid + 31 > HARTS) {
-            clrie_mask |= (uint32_t) (-1UL << ((HARTS + 1) % 32));
-        }
-        printf("clrie[%d]: %x\n", eiid >> 5, clrie_mask);
-        aplic_clrie(ROOT_MIRQ_DOMAIN, eiid >> 5, clrie_mask);
-    }
-
-    /**
-     * Note that intrs and interrupt_log.h:LOG_SIZE are to be equvialent for this test to work
-     * For this test case it is convinient to set it to 32, as that is the size of setip
-     * and hence the number of simultaneous interrupts we can generate
+     * Assigning 1 interrupt to each hart, and triggerring multiple hart's
+     * interrupt simultaenously.
+     * The eiid would be hart_idx % 32 + 1 (wrapped around the range [1,32])
+     * as setip[1] can take 32 values simultaneously.
      *
-     * Limitation: As of now this test can test at max 95 harts (eiid of 96)
-     * due to QEMU max intr sources
+     * As valid interrupt eiid is in range [1,96], eiid [1, 32] will always be
+     * valid interrupt sources as well.
+     *
+     * setip[0] is not used as it can only take 31 values
      */
+
+    aplic_setie(ROOT_MIRQ_DOMAIN, 1, 0xFFFFFFFF);
+
     printf("Testing simultaneous multihart interrupts\n");
     for (hart_idx = 0; hart_idx < HARTS; hart_idx += intrs) {
-        setip_mask = 0xFFFFFFFF;
-        intrs = (!hart_idx) ? 31 : 32;
-        if (hart_idx + intrs > HARTS) {
-            setip_mask = (uint32_t) ((1UL << (HARTS + 1) % 32) - 1);
-            intrs = (HARTS % 32) ? (HARTS % 32) : 1;
+        intrs = (HARTS - hart_idx) > 32 ? 32 : (HARTS - hart_idx);
+        printf("HARTS: [%d, %d]\n", hart_idx, hart_idx + intrs - 1);
+
+        for (eiid = 0; eiid < intrs; eiid++) {
+            aplic_set_target(ROOT_MIRQ_DOMAIN, eiid + 31,
+                             eiid + hart_idx, 0, eiid + 1);
         }
-        aplic_setip(ROOT_MIRQ_DOMAIN,
-                    ((hart_idx + intrs) % IRQ_SRC_MAX) >> 5,
-                    setip_mask);
+
+        setip_mask = (uint32_t) (intrs < 32 ? (1 << intrs) - 1 : -1);
+        printf("setip: %x\n", setip_mask);
+
+        aplic_setip(ROOT_MIRQ_DOMAIN, 1, setip_mask);
 
         while (1) {
             acquire_mutex((uintptr_t) &intr_history_count_mutex);
@@ -103,12 +93,14 @@ int multihart_test()
             }
             release_mutex((uintptr_t) &intr_history_count_mutex);
         }
+
         release_mutex((uintptr_t) &intr_history_count_mutex);
-        for (eiid = hart_idx + 1; eiid < hart_idx + intrs + 1; eiid++) {
-            log = get_intr_log(eiid);
+
+        for (eiid = 0; eiid < intrs; eiid++) {
+            log = get_intr_log(eiid + 1);
             if (!log ||
-                !(log->mode == M && log->eiid == eiid &&
-                log->hartid == (eiid - 1))) {
+                !(log->mode == M && log->eiid == (eiid + 1) &&
+                log->hartid == (hart_idx + eiid))) {
                 return -1;
             }
         }

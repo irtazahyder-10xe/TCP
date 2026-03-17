@@ -115,7 +115,7 @@ void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
  * @brief Sets target register for irq_domain for interrupt source k - 1
  *
  * @param irq_domain Interrupt Domain address
- * @param k Index of clrie[k] MMR to set
+ * @param k Index of target[k] MMR to set or interrupt source
  * @param hart_index Target hart id
  * @param guest_index If hypervisor implemented, the target guest interrupt
  *                    file
