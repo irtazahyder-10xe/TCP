@@ -296,9 +296,7 @@ uint32_t aplic_IDC_read_topi(uintptr_t irq_domain, uint32_t hart_index);
  * @param base_irq_src Base interrupt source number
  * @param irq_count Number of interrupt requests to send. Interrupts in range
  *                  [base_irq_src, base_irq_src + irq_count) are sent as MSIs
- * @param irq_domain Interrupt Domain address
  * @param child_index Child_index of the interrupt domain irq is to be delegated
- * @param D Delegate interrupt
  *
  * @note eiid will be the same as the interrupt source number.
  */
