@@ -23,6 +23,9 @@ _start:
 	li t0, 0x3
 	csrc mtvec, t0
 
+	la t0, s_trap_handler
+	csrw stvec, t0
+
 	/* Enabling global and local interrupts */
 	li t0, MSTATUS_SIE
 	ori t0, t0, MSTATUS_SPIE
@@ -92,7 +95,14 @@ _start:
 	li t0, 0x0F
 	csrs pmpcfg0, t0
 
-	csrr s0, mhartid
+	/**
+	 * Checking HART ID, and making only the 0th core do initialization
+	 * Storing hart_id in sscratch, and then reading this csr whenever
+	 * we need to use hart_id
+	 */
+	csrr t0, mhartid
+	csrw sscratch, t0
+	bnez t0, 3f
 
 	/* By default all harts in supervisor mode */
 	li a0, 1
@@ -122,9 +132,10 @@ _start:
 trap_handler:
 	/* Add a0 and ra to stack */
 	PUSH_ALL
-	csrr a0, mcause
-	csrr a1, mstatus
-	csrr a2, mepc
+	csrr a0, sscratch
+	csrr a1, mcause
+	csrr a2, mstatus
+	csrr a3, mepc
 
 	call c_trap_handler
 	csrw mepc, a0
@@ -133,6 +144,29 @@ trap_handler:
 
 	mret
 	.size trap_handler, .-trap_handler
+
+	/**
+	 * S mode Trap handler wrapper function.
+	 */
+	.section .text
+	.global s_trap_handler
+	.type s_trap_handler, @function
+	.option norvc
+s_trap_handler:
+	/* Add a0 and ra to stack */
+	PUSH_ALL
+	csrr a0, sscratch
+	csrr a1, scause
+	csrr a2, sstatus
+	csrr a3, sepc
+
+	call c_s_trap_handler
+	csrw sepc, a0
+
+	POP_ALL
+
+	sret
+	.size s_trap_handler, .-s_trap_handler
 
 	/**
 	 * Change privilege
