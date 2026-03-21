@@ -3,12 +3,18 @@ SHELL := /bin/bash
 HARTS ?= 1
 TESTFLAGS = -DHARTS=$(HARTS)
 # =================== QEMU ===================
+
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
 
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
+GUEST_CFG := aia-guests=5
 MACHINE := -M virt,aia=aplic-imsic
+ifeq ($(GUEST_TEST),true)
+	MACHINE := $(MACHINE),$(GUEST_CFG)
+	TESTFLAGS := $(TESTFLAGS) -DGUEST_TEST
+endif
 ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 	TESTFLAGS := $(TESTFLAGS) -DDELEG_TEST=$(DELEG_TEST)

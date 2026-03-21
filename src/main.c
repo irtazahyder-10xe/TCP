@@ -5,6 +5,7 @@
 #include "eithreshold_test.h"
 #include "same_eiid_test.h"
 #include "multihart_test.h"
+#include "aia_guest_test.h"
 #include "deleg_test.h"
 #include "raw_irq_test.h"
 #include "5harts_irq_deleg.h"
@@ -20,6 +21,7 @@ int main()
     // exit_status = multihart_test();
     // exit_status = eithreshold_test();
     // exit_status = msiaddrcfg_rw_test();
+    // exit_status = aia_guest_test();
     // exit_status = msi_priority_test();
     // exit_status = raw_irq_test();
     exit_status = same_eiid_test();
