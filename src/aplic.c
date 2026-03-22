@@ -128,6 +128,10 @@ void aplic_clrie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
 void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
                       uint32_t guest_index, uint32_t eiid)
 {
+    if (!k) {
+        return;
+    }
+
     hart_index &= 0x3FFFUL;
     guest_index &= 0x3FUL;
     eiid &= 0x7FFUL;
@@ -136,7 +140,7 @@ void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
     target |= guest_index << APLIC_TARGET_GUEST_IDX_SHIFT;
     target |= eiid;
 
-    mmio_write_word(irq_domain + APLIC_TARGET_BASE, k, target);
+    mmio_write_word(irq_domain + APLIC_TARGET_BASE, k - 1, target);
 }
 
 void aplic_send_msi(uint32_t irq_src, uint32_t hart_index,
