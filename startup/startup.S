@@ -92,16 +92,17 @@ _start:
 	li t0, 0x0F
 	csrs pmpcfg0, t0
 
+	csrr s0, mhartid
+
+	/* By default all harts in supervisor mode */
+	li a0, 1
+	call priv_change
+
 	/* Checking HART ID, and making only the 0th core do initialization */
-	csrr t0, mhartid
-	bnez t0, 3f
+	bnez s0, 3f
 
 	/* Initializing the uart */
 	call init_uart
-
-	/* By default we execute everything in supervisor mode */
-	li a0, 1
-	call priv_change
 
 	/* Initialzing APLIC */
 	li a0, 0x60

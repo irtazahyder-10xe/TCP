@@ -7,6 +7,7 @@
 #include "multihart_test.h"
 #include "deleg_test.h"
 #include "raw_irq_test.h"
+#include "5harts_irq_deleg.h"
 #include "uart.h"
 
 void change_privilege(uint8_t priv_mode);
@@ -20,7 +21,8 @@ int main()
     // exit_status = msiaddrcfg_rw_test();
     // exit_status = msi_priority_test();
     // exit_status = raw_irq_test();
-    exit_status = same_eiid_test();
+    // exit_status = same_eiid_test();
+    exit_status = multihart_multideleg_test();
 
     if (!exit_status) {
         printf("All tests have successfully passed!");
