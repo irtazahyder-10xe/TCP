@@ -83,10 +83,12 @@ void aplic_init(uint32_t irq_src_count)
                     0, mmsicfgaddrh);
 
     /* Setting smsiaddrcfg & smsiaddrcfgh */
+    uint32_t smsicfgaddrh = (LHXW & APLIC_xMSICFGADDRH_LHXW_MASK) <<
+                            APLIC_xMSICFGADDRH_LHXW_SHIFT;
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_SMSICFGADDR,
                     0, SUPERVISOR_IF_ADDR >> 12);
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_SMSICFGADDRH,
-                    0, 0);
+                    0, smsicfgaddrh);
 
     /* Configuring sourcecfg */
     /* By default all sourcecfg show interrupt is at root & DETACH */
