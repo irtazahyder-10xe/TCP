@@ -1,6 +1,7 @@
 #include <stdint.h>
 
 #include "msiaddrcfg_rw_test.h"
+#include "msi_priority_test.h"
 #include "eithreshold_test.h"
 #include "multihart_test.h"
 #include "deleg_test.h"
@@ -14,7 +15,8 @@ int main()
     // exit_status = delegation_test();
     // exit_status = multihart_test();
     // exit_status = eithreshold_test();
-    exit_status = msiaddrcfg_rw_test();
+    // exit_status = msiaddrcfg_rw_test();
+    exit_status = msi_priority_test();
 
     if (!exit_status) {
         printf("All tests have successfully passed!");
