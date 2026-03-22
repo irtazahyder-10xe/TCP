@@ -155,7 +155,7 @@ void aplic_send_msi(uint32_t irq_src, uint32_t hart_index,
         return;
     }
 
-    aplic_set_target(irq_domain->base_addr, irq_src - 1, hart_index,
+    aplic_set_target(irq_domain->base_addr, irq_src, hart_index,
                      guest_index, eiid);
     mmio_write_word(irq_domain->base_addr + APLIC_SETIPNUM,
                     0, irq_src);
@@ -179,7 +179,7 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
     uint32_t max_irq_src = base_irq_src + irq_count;
 
     for (uint32_t i = base_irq_src; (i < max_irq_src) && (i < IRQ_SRC_MAX); i++) {
-        aplic_set_target(irq_domain->base_addr, i - 1, hart_index, guest_index, i);
+        aplic_set_target(irq_domain->base_addr, i, hart_index, guest_index, i);
     }
 
     do {
