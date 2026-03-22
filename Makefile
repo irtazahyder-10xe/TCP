@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 
+HARTS ?= 1
 TESTFLAGS = -DHARTS=$(HARTS)
 # =================== QEMU ===================
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
@@ -10,10 +11,13 @@ DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
 MACHINE := -M virt,aia=aplic-imsic
 ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
-	TESTFLAGS := -DDELEG_TEST=$(DELEG_TEST)
+	TESTFLAGS := $(TESTFLAGS) -DDELEG_TEST=$(DELEG_TEST)
 endif
 
-HARTS ?= 1
+ifeq ($(MSI_PRIO_TEST),true)
+	TESTFLAGS := $(TESTFLAGS) -DMSI_PRIO_TEST
+endif
+
 
 CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg

@@ -53,10 +53,16 @@ void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid)
         release_mutex((uintptr_t) &intr_history_count_mutex);
         return;
     }
-
+#ifdef MSI_PRIO_TEST
+    /* Acts like a stack, saving the most recent interrupt first */
+    intr_history[intr_history_count].mode = mode;
+    intr_history[intr_history_count].eiid = eiid;
+    intr_history[intr_history_count].hartid = hartid;
+#else
     intr_history[eiid % LOG_SIZE].mode = mode;
     intr_history[eiid % LOG_SIZE].eiid = eiid;
     intr_history[eiid % LOG_SIZE].hartid = hartid;
+#endif
     intr_history_count++;
     release_mutex((uintptr_t) &intr_history_count_mutex);
 }
@@ -70,6 +76,10 @@ void clear_intr_log()
 
 InterruptInfo *get_intr_log(uint64_t eiid)
 {
+#ifdef MSI_PRIO_TEST
+    return &intr_history[eiid];
+#else
     return &intr_history[eiid % LOG_SIZE];
+#endif /* ifdef MSI_PRIO_TEST */
 }
 
