@@ -3,6 +3,7 @@
 #include "msiaddrcfg_rw_test.h"
 #include "msi_priority_test.h"
 #include "eithreshold_test.h"
+#include "same_eiid_test.h"
 #include "multihart_test.h"
 #include "deleg_test.h"
 #include "raw_irq_test.h"
@@ -18,7 +19,8 @@ int main()
     // exit_status = eithreshold_test();
     // exit_status = msiaddrcfg_rw_test();
     // exit_status = msi_priority_test();
-    exit_status = raw_irq_test();
+    // exit_status = raw_irq_test();
+    exit_status = same_eiid_test();
 
     if (!exit_status) {
         printf("All tests have successfully passed!");
