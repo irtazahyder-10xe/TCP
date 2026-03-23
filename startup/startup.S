@@ -37,42 +37,6 @@ _start:
 	csrw sie, t0
 
 	/* Configuring AIA */
-	/* Interrupt register files already delcared */
-
-	/* Setting Machine IF */
-	/* Setting eidelivery */
-	li t0, 0x70
-	csrw miselect, t0
-	csrwi mireg, 1
-
-	/* Setting eithreshold */
-	li t0, 0x72
-	csrw miselect, t0
-	csrwi mireg, 0
-
-	/* Setting Supervisor IF */
-	li t0, 0x70
-	csrw siselect, t0
-	csrwi sireg, 1
-
-	li t0, 0x72
-	csrw siselect, t0
-	csrwi sireg, 0
-
-	/* Initializing interrupt file eie CSRs*/
-	li t0, EIE_ADDR_START
-	li t1, EIE_ADDR_END
-	li t2, -1
-1:
-	csrw miselect, t0
-	csrw mireg, t2
-	
-	csrw siselect, t0
-	csrw sireg, t2
-
-	addi t0, t0, EIE_ADDR_OFFSET
-	bltu t0, t1, 1b
-
 	/* Clearing out .bss section */
 	la t0, _bss_start
 	la t1, _bss_end

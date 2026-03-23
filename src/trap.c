@@ -2,37 +2,56 @@
 #include <stdbool.h>
 
 #include "uart.h"
-#include "riscv_encoding.h"
+#include "aplic.h"
 #include "interrupt_log.h"
+#include "riscv_encoding.h"
 
 uintptr_t *c_trap_handler(uint64_t mcause, uint64_t mstatus, uintptr_t *mepc);
 
 static void external_interrupt_handler(EIIMode exp_code)
 {
-    // TODO: Program seperate interrupt handling routines for M, S, VS
-    // TODO: Change inline assembly to use macros in riscv_encoding.h instead
-    EIIMode mode;
     uint64_t eiid;
+    EIIMode mode = exp_code;
     uint64_t hartid = read_csr(mhartid);
 
+#ifdef DIRECT_MODE
+    uint32_t topi, best_prio = UINT32_MAX, prio;
+    uintptr_t intr_domain = 0;
+    for (uint8_t i = 0; i < IRQ_DOMAINS; i++) {
+        topi = aplic_IDC_read_topi(irq_domain_table[i].base_addr,
+                                   (uint32_t) hartid);
+        prio = topi & APLIC_IDC_TOPI_PRIO_MASK;
+        if (prio && prio < best_prio) {
+            best_prio = prio;
+            intr_domain = irq_domain_table[i].base_addr;
+        }
+    }
+
+    if (intr_domain) {
+        eiid = aplic_IDC_read_claimi(intr_domain, (uint32_t) hartid);
+        eiid >>= 16;
+    } else {
+        eiid = UINT64_MAX;
+    }
+
+#else
     switch (exp_code) {
     case S:
-            mode = S;
             __asm__ volatile ("csrrw %0, stopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     case VS:
-            mode = VS;
             __asm__ volatile ("csrrw %0, vstopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     case M:
-            mode = M;
             __asm__ volatile ("csrrw %0, mtopei, zero \n\t"
                               : "=r" (eiid):);
             break;
     }
-    add_intr_log(mode, eiid >> 16, hartid);
+    eiid >>= 16;
+#endif /* ifdef DIRECT_TEST */
+    add_intr_log(mode, eiid, hartid);
 }
 
 static void exception_handler(uint64_t exp_code, uint64_t mstatus, uint64_t *mepc)

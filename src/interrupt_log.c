@@ -74,6 +74,15 @@ void clear_intr_log()
     release_mutex((uintptr_t) &intr_history_count_mutex);
 }
 
+int32_t linear_search(uint64_t eiid) {
+    for (int32_t i = 0; i < LOG_SIZE; i++) {
+        if (intr_history[i].eiid == eiid) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 InterruptInfo *get_intr_log(uint64_t eiid)
 {
 #ifdef MSI_PRIO_TEST

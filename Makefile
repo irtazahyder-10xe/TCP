@@ -13,15 +13,19 @@ ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 	TESTFLAGS := $(TESTFLAGS) -DDELEG_TEST=$(DELEG_TEST)
 endif
-
 ifeq ($(MSI_PRIO_TEST),true)
 	TESTFLAGS := $(TESTFLAGS) -DMSI_PRIO_TEST
 endif
 
-
 CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg
-DEVICE := 
+DEVICE :=
+ifeq ($(DIRECT_MODE),true)
+	MACHINE := -M virt,aia=aplic
+	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
+	DEVICE := -device edu
+endif
+
 BACKEND := -serial mon:stdio
 INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
@@ -86,6 +90,7 @@ clean_qemu:
 	make clean
 
 build: $(BOOT_FILE)
+	@echo $(TESTFLAGS)
 
 clean: 
 	@rm *.o bin/* build/*
