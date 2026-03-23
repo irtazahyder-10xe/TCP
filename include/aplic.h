@@ -38,7 +38,12 @@
 #define APLIC_SOURCECFG_CHILDIDX_MASK  0x000003ff
 #define APLIC_SOURCECFG_SM_MASK        0x00000007
 #define APLIC_SOURCECFG_SM_INACTIVE    0x0
+#define APLIC_SOURCECFG_SM_INACTIVE    0x0
 #define APLIC_SOURCECFG_SM_DETACH      0x1
+#define APLIC_SOURCECFG_SM_EDGE_RISE   0x4
+#define APLIC_SOURCECFG_SM_EDGE_FALL   0x5
+#define APLIC_SOURCECFG_SM_LEVEL_HIGH  0x6
+#define APLIC_SOURCECFG_SM_LEVEL_LOW   0x7
 
 #define APLIC_MMSICFGADDR              0x1bc0
 #define APLIC_MMSICFGADDRH             0x1bc4
@@ -70,6 +75,17 @@
 #define APLIC_TARGET_GUEST_IDX_MASK    0x3f
 #define APLIC_TARGET_IPRIO_MASK        0xff
 #define APLIC_TARGET_EIID_MASK         0x7ff
+
+#define APLIC_IDC_BASE                 0x4000
+#define APLIC_IDC_SIZE                 32
+#define APLIC_IDC_IDELIVERY            0x00
+#define APLIC_IDC_IFORCE               0x04
+#define APLIC_IDC_ITHRESHOLD           0x08
+#define APLIC_IDC_TOPI                 0x18
+#define APLIC_IDC_TOPI_ID_SHIFT        16
+#define APLIC_IDC_TOPI_ID_MASK         0x3ff
+#define APLIC_IDC_TOPI_PRIO_MASK       0xff
+#define APLIC_IDC_CLAIMI               0x1c
 /** @} */
 
 /**
@@ -126,6 +142,19 @@ void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
                       uint32_t guest_index, uint32_t eiid);
 
 /**
+ * @brief Sets target register for irq_domain for interrupt source k - 1
+ *        as based in direct delivery mode
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of target[k] MMR to set or interrupt source
+ * @param hart_index Target hart id
+ * @param iprio Priority of interrupt to be serviced
+ */
+
+void aplic_set_target_DM(uintptr_t irq_domain, uint32_t k,
+                         uint32_t hart_index, uint32_t iprio);
+
+/**
  * @brief Send irq_src as MSI to delegated IMSIC
  *
  * @param irq_src Interrupt source number
@@ -159,8 +188,8 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
 /**
  * @brief Modify sourcecfg register for irq_src in irq_domain
  *
- * @param irq_src Base interrupt source number
  * @param irq_domain Interrupt Domain address
+ * @param irq_src Base interrupt source number
  * @param child_index_or_sm If D is true, field is read as child_index
  *                          of the interrupt domain irq is to be delegated.
  *                          If D is false, field is read as source_mode.
@@ -168,8 +197,50 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
  *
  * @note eiid will be the same as the interrupt source number.
  */
-void aplic_conf_sourcecfg(uint32_t irq_src, uintptr_t irq_domain,
+void aplic_conf_sourcecfg(uintptr_t irq_domain, uint32_t irq_src,
                           uint32_t child_index_or_sm, bool D);
+
+/**
+ * @brief Modify IDC structure in case of direct delivery mode
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param hart_index Target hart id
+ * @param idelivery 0 or 1, to disable/enable interrupt delivery
+ * @param ithreshold Minimum priority for an interrupt to be signaled
+ *        at hart.
+ */
+void aplic_conf_IDC(uintptr_t irq_domain, uint32_t hart_index,
+                    uint32_t idelivery, uint32_t ithreshold);
+
+/**
+ * @brief Assert/Deassert iforce value in IDC
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param hart_index Target hart id
+ * @param iforce Asserts interrupt until claimi is read.
+ */
+void aplic_IDC_write_iforce(uintptr_t irq_domain, uint32_t hart_index,
+                      uint32_t iforce);
+
+/**
+ * @brief Assert/Deassert iforce value in IDC
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param hart_index Target hart id
+ *
+ * @return uint32_t value of claimi
+ */
+uint32_t aplic_IDC_read_claimi(uintptr_t irq_domain, uint32_t hart_index);
+
+/**
+ * @brief Assert/Deassert iforce value in IDC
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param hart_index Target hart id
+ *
+ * @return uint32_t value of topi
+ */
+uint32_t aplic_IDC_read_topi(uintptr_t irq_domain, uint32_t hart_index);
 
 /**
  * @brief Delegate N interrupts to child domain "child_index"

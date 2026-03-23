@@ -83,12 +83,10 @@ void aplic_init(uint32_t irq_src_count)
                     0, mmsicfgaddrh);
 
     /* Setting smsiaddrcfg & smsiaddrcfgh */
-    uint32_t smsicfgaddrh = (LHXW & APLIC_xMSICFGADDRH_LHXW_MASK) <<
-                            APLIC_xMSICFGADDRH_LHXW_SHIFT;
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_SMSICFGADDR,
                     0, SUPERVISOR_IF_ADDR >> 12);
     mmio_write_word(irq_domain_table[0].base_addr + APLIC_SMSICFGADDRH,
-                    0, smsicfgaddrh);
+                    0, 0);
 
     /* Configuring sourcecfg */
     /* By default all sourcecfg show interrupt is at root & DETACH */
@@ -134,13 +132,29 @@ void aplic_set_target(uintptr_t irq_domain, uint32_t k, uint32_t hart_index,
         return;
     }
 
-    hart_index &= 0x3FFFUL;
-    guest_index &= 0x3FUL;
-    eiid &= 0x7FFUL;
+    hart_index &= APLIC_TARGET_HART_IDX_MASK;
+    guest_index &= APLIC_TARGET_GUEST_IDX_MASK;
+    eiid &= APLIC_TARGET_EIID_MASK;
 
     uint32_t target = hart_index << APLIC_TARGET_HART_IDX_SHIFT;
     target |= guest_index << APLIC_TARGET_GUEST_IDX_SHIFT;
     target |= eiid;
+
+    mmio_write_word(irq_domain + APLIC_TARGET_BASE, k - 1, target);
+}
+
+void aplic_set_target_DM(uintptr_t irq_domain, uint32_t k,
+                         uint32_t hart_index, uint32_t iprio)
+{
+    if (!k) {
+        return;
+    }
+
+    hart_index &= APLIC_TARGET_HART_IDX_MASK;
+    iprio &= APLIC_TARGET_IPRIO_MASK;
+
+    uint32_t target = hart_index << APLIC_TARGET_HART_IDX_SHIFT;
+    target |= iprio;
 
     mmio_write_word(irq_domain + APLIC_TARGET_BASE, k - 1, target);
 }
@@ -175,8 +189,6 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
         return;
     }
 
-    hart_index &= 0x3FFFUL;
-    guest_index &= 0x3FUL;
     uint32_t setip_k, lsb_irq, bit_mask;
     uint32_t max_irq_src = base_irq_src + irq_count;
 
@@ -197,7 +209,7 @@ void aplic_send_Nmsi(uint32_t base_irq_src, uint32_t irq_count,
     } while (base_irq_src < max_irq_src);
 }
 
-void aplic_conf_sourcecfg(uint32_t irq_src, uintptr_t irq_domain,
+void aplic_conf_sourcecfg(uintptr_t irq_domain, uint32_t irq_src,
                           uint32_t child_index_or_sm, bool D)
 {
     if (!irq_src) {
@@ -220,6 +232,49 @@ void aplic_conf_sourcecfg(uint32_t irq_src, uintptr_t irq_domain,
     if (!D) {
         aplic_setie(irq_domain, irq_src >> 5, 0xFFFFFFFF);
     }
+}
+
+void aplic_conf_IDC(uintptr_t irq_domain, uint32_t hart_idx,
+                    uint32_t idelivery, uint32_t ithreshold)
+{
+    if (idelivery > 1 || ithreshold >= (1 << 8)) {
+        return;
+    }
+
+    uintptr_t idc_base = irq_domain + APLIC_IDC_BASE +
+                         hart_idx * APLIC_IDC_SIZE;
+
+    mmio_write_word(idc_base + APLIC_IDC_IDELIVERY, 0, idelivery);
+    mmio_write_word(idc_base + APLIC_IDC_ITHRESHOLD, 0, ithreshold);
+}
+
+void aplic_IDC_write_iforce(uintptr_t irq_domain, uint32_t hart_idx,
+                            uint32_t iforce)
+{
+    if (iforce > 1) {
+        return;
+    }
+
+    uintptr_t idc_base = irq_domain + APLIC_IDC_BASE +
+                         hart_idx * APLIC_IDC_SIZE;
+
+    mmio_write_word(idc_base + APLIC_IDC_IFORCE, 0, iforce);
+}
+
+uint32_t aplic_IDC_read_claimi(uintptr_t irq_domain, uint32_t hart_idx)
+{
+    uintptr_t idc_base = irq_domain + APLIC_IDC_BASE +
+                         hart_idx * APLIC_IDC_SIZE;
+
+    return mmio_read_word(idc_base + APLIC_IDC_CLAIMI, 0);
+}
+
+uint32_t aplic_IDC_read_topi(uintptr_t irq_domain, uint32_t hart_idx)
+{
+    uintptr_t idc_base = irq_domain + APLIC_IDC_BASE +
+                         hart_idx * APLIC_IDC_SIZE;
+
+    return mmio_read_word(idc_base + APLIC_IDC_TOPI, 0);
 }
 
 void aplic_Nirq_delegate(uint32_t base_irq_src, uint32_t irq_count,
