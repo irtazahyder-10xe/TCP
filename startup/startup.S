@@ -76,6 +76,49 @@ _start:
 	bltu t0, t1, 1b
 #endif
 
+#ifdef GUESTS
+	li t0, GUESTS
+
+1:
+	/* Setting VGEIN bit in hstatus */
+	li t1, 0x3f << 12
+	csrc hstatus, t1
+	slli t1, t0, 12
+	csrs hstatus, t1
+
+	/* Setting Virutal Supervisors vsstatus.sie bit */
+	csrsi vsstatus, 0x2
+
+	/* Enabling VSEIE (Virtual Guests External Interrupt Enable) */
+	li t1, 1 << 10
+	csrs hie, t1
+	li t1, 1 << 9
+	csrs vsie, t1
+
+	/* Setting up the Guests IMSIC IF */
+	li t1, 0x70
+	csrw vsiselect, t1
+	csrwi vsireg, 1
+
+	li t1, 0x72
+	csrw vsiselect, t1
+	csrw vsireg, zero
+
+	li t1, EIE_ADDR_START
+	li t2, EIE_ADDR_END
+	li t3, -1
+2:
+	csrw vsiselect, t1
+	csrw vsireg, t3
+
+	addi t1, t1, EIE_ADDR_OFFSET
+	bltu t1, t2, 2b
+
+	/* Repeating the loop until all GUEST Files are written */
+	addi t0, t0, -1
+	bgtz t0, 1b
+#endif
+
 	/* Clearing out .bss section */
 	la t0, _bss_start
 	la t1, _bss_end
@@ -105,7 +148,15 @@ _start:
 	bnez t0, 3f
 
 	/* By default all harts in supervisor mode */
+	li a0, 0
+#ifdef GUESTS
+	/* If GUESTS is defined then all harts start
+	 * at virtual supervisor mode
+	 * By default VGEIN is set to 1
+	 */
 	li a0, 1
+#endif
+	li a1, 1
 	call priv_change
 
 	/* Checking HART ID, and making only the 0th core do initialization */
@@ -123,14 +174,13 @@ _start:
 	j end
 
 	/**
-	 * Trap handler wrapper function.
+	 * M mode trap handler wrapper function.
 	 */
 	.section .text
 	.global trap_handler
 	.type trap_handler, @function
 	.option norvc
 trap_handler:
-	/* Add a0 and ra to stack */
 	PUSH_ALL
 	csrr a0, sscratch
 	csrr a1, mcause
@@ -146,21 +196,25 @@ trap_handler:
 	.size trap_handler, .-trap_handler
 
 	/**
-	 * S mode Trap handler wrapper function.
+	 * S mode trap handler wrapper function.
 	 */
 	.section .text
 	.global s_trap_handler
 	.type s_trap_handler, @function
 	.option norvc
 s_trap_handler:
-	/* Add a0 and ra to stack */
+	/**
+	 * TODO: Also send hstatus.VGEIN as parameter to supervisor trap
+	 * handler. This way we would also know which guest file caused the
+	 * interrupt to be generated.
+	 */
 	PUSH_ALL
 	csrr a0, sscratch
 	csrr a1, scause
 	csrr a2, sstatus
 	csrr a3, sepc
 
-	call c_s_trap_handler
+	call c_trap_handler
 	csrw sepc, a0
 
 	POP_ALL
@@ -169,15 +223,38 @@ s_trap_handler:
 	.size s_trap_handler, .-s_trap_handler
 
 	/**
-	 * Change privilege
+	 * Function to downgrade privilege mode of harts
 	 *
+	 * i.e. a1 = 1 -> Virutal User (a0 = 0) or Virtual Supervisor (a0 = 1)
+	 * i.e. a1 = 0 -> User Mode (a0 = 0) or Hypervisor Mode (a0 = 1)
 	 * param a0 new privilege mode
+	 * param a1 virtualization mode
 	 */
 	.section .text
 	.global priv_change
 	.type priv_change, @function
 	.option norvc
 priv_change:
+	beqz a1, .non_V_privileged
+
+.V_privileged:
+	li t0, (1 << 8)
+	csrc sstatus, t0
+
+	slli a0, a0, 8
+	csrs sstatus, a0
+
+	li t0, (3 << 7)
+	csrc hstatus, t0
+
+	li t0, (1 << 7)
+	or t0, t0, a0
+	csrs hstatus, t0
+
+	csrw sepc, ra
+	sret
+
+.non_V_privileged:
 	andi a0, a0, 0x3
 	slli a0, a0, 11
 
