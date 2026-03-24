@@ -8,8 +8,6 @@
 
 uintptr_t *c_trap_handler(uint64_t hart_id, uint64_t mcause,
                           uint64_t mstatus, uintptr_t *mepc);
-uintptr_t *c_s_trap_handler(uint64_t hart_id, uint64_t scause,
-                            uint64_t sstatus, uintptr_t *sepc);
 
 static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code)
 {
@@ -97,24 +95,4 @@ uintptr_t *c_trap_handler(uint64_t hart_id, uint64_t mcause,
     }
 
     return mepc;
-}
-
-uintptr_t *c_s_trap_handler(uint64_t hart_id, uint64_t scause,
-                            uint64_t sstatus, uintptr_t *sepc)
-{
-    /* Extracting interrupt and exception code from mcause */
-    bool is_interrupt = (scause >> 63);
-    uint64_t exp_code = (scause & 0x7FFFFFFFFFFFFFFF);
-
-    // printf("\n===========\n%s\nmcause: %d\n===========\n",
-    //        is_interrupt ? "Interrupt" : "Exception",
-    //        exp_code);
-
-    if (is_interrupt && (9 <= exp_code && exp_code <= 11)) {
-        external_interrupt_handler(hart_id, (EIIMode) exp_code);
-    } else if (!is_interrupt) {
-        exception_handler(exp_code, sstatus, sepc);
-    }
-
-    return sepc;
 }

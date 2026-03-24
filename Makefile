@@ -13,7 +13,7 @@ GUEST_CFG := aia-guests=5
 MACHINE := -M virt,aia=aplic-imsic
 ifeq ($(GUEST_TEST),true)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DGUEST_TEST
+	TESTFLAGS := $(TESTFLAGS) -DGUESTS=5
 endif
 ifeq ($(DELEG_TEST),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
