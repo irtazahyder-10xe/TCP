@@ -103,6 +103,11 @@ void aplic_setip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
                     k, bit_mask);
 }
 
+void aplic_clrip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
+{
+    mmio_write_word(irq_domain + APLIC_CLRIP_BASE, k, bit_mask);
+}
+
 void aplic_setie(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask)
 {
     mmio_write_word(irq_domain + APLIC_SETIE_BASE, k, bit_mask);
@@ -247,6 +252,14 @@ void aplic_IDC_write_iforce(uintptr_t irq_domain, uint32_t hart_idx,
                          hart_idx * APLIC_IDC_SIZE;
 
     mmio_write_word(idc_base + APLIC_IDC_IFORCE, 0, iforce);
+}
+
+uint32_t aplic_IDC_read_iforce(uintptr_t irq_domain, uint32_t hart_idx)
+{
+    uintptr_t idc_base = irq_domain + APLIC_IDC_BASE +
+                         hart_idx * APLIC_IDC_SIZE;
+
+    return mmio_read_word(idc_base + APLIC_IDC_IFORCE, 0);
 }
 
 uint32_t aplic_IDC_read_claimi(uintptr_t irq_domain, uint32_t hart_idx)

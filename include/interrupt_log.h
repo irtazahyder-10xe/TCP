@@ -31,4 +31,4 @@ void clear_intr_log(void);
 
 InterruptInfo *get_intr_log(uint64_t index);
 
-int32_t linear_search(uint64_t eiid);
+int32_t linear_search(uint64_t eiid, uint64_t max_idx);
