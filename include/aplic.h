@@ -84,14 +84,40 @@
 #define APLIC_IDC_TOPI                 0x18
 #define APLIC_IDC_TOPI_ID_SHIFT        16
 #define APLIC_IDC_TOPI_ID_MASK         0x3ff
-#define APLIC_IDC_TOPI_PRIO_MASK       0xff
 #define APLIC_IDC_CLAIMI               0x1c
+/**
+ * The specification defines this as base 8 bits, but QEMU uses only 3 bits
+ * hence we are using the QEMU defined mask.
+ */
+#define APLIC_IDC_TOPI_PRIO_MASK       0x07
 /** @} */
 
 /**
  * @name Maximum IRQ Sources based on QEMU
  */
 #define IRQ_SRC_MAX                    0x60
+
+/**
+ * @name Number of IRQ_DOMAINS
+ */
+#ifdef DELEG_TEST
+#define IRQ_DOMAINS 5
+#else
+#define IRQ_DOMAINS 2
+#endif
+
+/**
+ * TODO: Add to documentation
+ */
+typedef struct IrqDomain {
+    char name[10]; /*< name in format <mode>_<child_idx>,<parent_idx>*/
+    bool mmode;
+    uintptr_t base_addr;
+    int32_t parent_idx;
+    uint32_t child_idx[IRQ_DOMAINS];
+} IrqDomain;
+
+extern IrqDomain irq_domain_table[IRQ_DOMAINS];
 
 /**
  * @brief Initialize N irq sources for aplic

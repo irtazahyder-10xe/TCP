@@ -20,7 +20,7 @@ endif
 CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg
 DEVICE :=
-ifeq ($(DIRECT_MODE_TEST),true)
+ifeq ($(DIRECT_MODE),true)
 	MACHINE := -M virt,aia=aplic
 	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
 	DEVICE := -device edu

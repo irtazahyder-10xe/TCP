@@ -13,20 +13,9 @@
 
 /* Limit of IRQ_DOMAINS is the same as IRQ_DOMAINS_PER_SOCKET in hw/riscv/virt.h */
 
-#ifdef DELEG_TEST
-#define IRQ_DOMAINS 5
-#else
-#define IRQ_DOMAINS 2
-#endif
-
-typedef struct IrqDomain {
-    char name[10]; /*< name in format <mode>_<child_idx>,<parent_idx>*/
-    bool mmode;
-    uintptr_t base_addr;
-    int32_t parent_idx;
-    uint32_t child_idx[IRQ_DOMAINS];
-} IrqDomain;
-
+/**
+ * TODO: Add to documentation
+ */
 #ifdef DELEG_TEST
 IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"ROOT",    true,   ROOT_MIRQ_DOMAIN,   -1, {1, 2}},
@@ -40,9 +29,8 @@ IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"ROOT",    true,   ROOT_MIRQ_DOMAIN,   -1, {1}},
     {"S_0,0",   false,  L0_SIRQ_DOMAIN,     0,  {}},
 };
+
 #endif /* if DELEG_TEST */
-
-
 static IrqDomain *src_irq_domain(uint32_t irq_src)
 {
     uint32_t srccfg, child_idx, domain_idx;

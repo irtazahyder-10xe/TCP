@@ -2,7 +2,7 @@
 #include <stdbool.h>
 
 #include "uart.h"
-#include "edu_device.h"
+#include "aplic.h"
 #include "interrupt_log.h"
 #include "riscv_encoding.h"
 
@@ -14,9 +14,26 @@ static void external_interrupt_handler(EIIMode exp_code)
     EIIMode mode = exp_code;
     uint64_t hartid = read_csr(mhartid);
 
-#ifdef DIRECT_TEST
-    eiid = (uint64_t) edu_view_interrupt();
-    edu_clear_interrupt((uint32_t) eiid);
+#ifdef DIRECT_MODE
+    uint32_t topi, best_prio = UINT32_MAX, prio;
+    uintptr_t intr_domain = 0;
+    for (uint8_t i = 0; i < IRQ_DOMAINS; i++) {
+        topi = aplic_IDC_read_topi(irq_domain_table[i].base_addr,
+                                   (uint32_t) hartid);
+        prio = topi & APLIC_IDC_TOPI_PRIO_MASK;
+        if (prio && prio < best_prio) {
+            best_prio = prio;
+            intr_domain = irq_domain_table[i].base_addr;
+        }
+    }
+
+    if (intr_domain) {
+        eiid = aplic_IDC_read_claimi(intr_domain, (uint32_t) hartid);
+        eiid >>= 16;
+    } else {
+        eiid = UINT64_MAX;
+    }
+
 #else
     switch (exp_code) {
     case S:
