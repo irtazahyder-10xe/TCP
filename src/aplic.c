@@ -16,7 +16,7 @@
 /**
  * TODO: Add to documentation
  */
-#ifdef DELEG_TEST
+#ifdef DELEG_CONF
 IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"ROOT",    true,   ROOT_MIRQ_DOMAIN,   -1, {1, 2}},
     {"M_0,0",   true,   L0_MIRQ_DOMAIN,     0,  {3, 4}},
@@ -30,7 +30,7 @@ IrqDomain irq_domain_table[IRQ_DOMAINS] = {
     {"S_0,0",   false,  L0_SIRQ_DOMAIN,     0,  {}},
 };
 
-#endif /* if DELEG_TEST */
+#endif /* if DELEG_CONF */
 static IrqDomain *src_irq_domain(uint32_t irq_src)
 {
     uint32_t srccfg, child_idx, domain_idx;

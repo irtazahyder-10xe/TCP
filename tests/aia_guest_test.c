@@ -1,5 +1,3 @@
-#include "aia_guest_test.h"
-
 #include <stdint.h>
 
 #include "uart.h"
@@ -9,8 +7,9 @@
 #define INTR_PER_GUEST  2
 #define INTR_COUNT      (GUESTS * INTR_PER_GUEST)
 
-int aia_guest_test()
+int main()
 {
+    printf("AIA GUEST TEST\n");
     /**
      * Basic test to show guest interrupts being generated and handled at
      * hart 0 Every time the VS trap is invoked, the trap handler checks
@@ -51,10 +50,14 @@ int aia_guest_test()
             k = (guest_idx - 1) * INTR_PER_GUEST + eiid;
             log = get_intr_log(k);
             if (!(log->mode == VS && log->guestid == guest_idx)) {
+                printf("External Guest Interrupt not generated!\n");
                 return -1;
             }
         }
     }
+    printf("Test Passed!\n");
+#else
+    printf("No guests initialized, test exited!\n");
 #endif
     return 0;
 }

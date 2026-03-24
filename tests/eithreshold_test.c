@@ -1,15 +1,14 @@
-#include "eithreshold_test.h"
-
 #include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 #include "riscv_encoding.h"
 
 #define EITHRESH_MAX 127
-#define IRQ_SRC_BASE 32
+#define IRQ_SRC_BASE 33
 
-int eithreshold_test()
+int main()
 {
+    printf("EITHRESHOLD TEST\n");
     uint64_t eithresh;
     InterruptInfo *log;
 
@@ -38,7 +37,7 @@ int eithreshold_test()
             release_mutex((uintptr_t) &intr_history_count_mutex);
         }
         release_mutex((uintptr_t) &intr_history_count_mutex);
-        printf("Passed!\n");
+        printf("Test Passed!\n");
         eithresh = EITHRESH_MAX;
         clear_intr_log();
     }
@@ -71,19 +70,17 @@ int eithreshold_test()
 
     log = get_intr_log(eithresh);
     if (log->eiid == eithresh) {
+        printf("Interrupt above eithreshold value GENERATED!\n");
         return -1;
     }
 
     log = get_intr_log(eithresh - 1);
     if (log->eiid != eithresh - 1) {
+        printf("Interrupt below eithreshold value NOT GENERATED!\n");
         return -1;
     }
 
-    printf("Passed!\n");
+    printf("Test Passed!\n");
 
-#if HARTS > 1
-    /* Setting eithreshold of hart i to 32 >> i */
-    /* TODO */
-#endif
     return 0;
 }

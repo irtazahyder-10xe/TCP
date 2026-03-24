@@ -1,12 +1,12 @@
-#include "msi_priority_test.h"
-
 #include <stdint.h>
 
+#include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int msi_priority_test()
+int main()
 {
+    printf("MSI PRIORITY TEST\n");
     uint32_t i;
     /**
      * Setting target registers with decreasing EIIDs and observing
@@ -23,9 +23,11 @@ int msi_priority_test()
     for (i = 0; i < 10; i++) {
         log = get_intr_log(i);
         if (log->eiid != (uint64_t) (i + 1)) {
+            printf("EIID of lower priority generated before higher priority!\n");
             return -1;
         }
     }
 
+    printf("Test passed!\n");
     return 0;
 }

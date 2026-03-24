@@ -54,7 +54,7 @@ void add_intr_log(EIIMode mode, uint64_t eiid,
         release_mutex((uintptr_t) &intr_history_count_mutex);
         return;
     }
-#ifdef MSI_PRIO_TEST
+#ifdef PRIORITY_BASED_INDEX
     /* Acts like a stack, saving the most recent interrupt first */
     intr_history[intr_history_count].mode = mode;
     intr_history[intr_history_count].eiid = eiid;
@@ -88,10 +88,10 @@ int32_t linear_search(uint64_t eiid, uint64_t max_idx) {
 
 InterruptInfo *get_intr_log(uint64_t eiid)
 {
-#ifdef MSI_PRIO_TEST
+#ifdef PRIORITY_BASED_INDEX
     return &intr_history[eiid];
 #else
     return &intr_history[eiid % LOG_SIZE];
-#endif /* ifdef MSI_PRIO_TEST */
+#endif /* ifdef PRIORITY_BASED_INDEX */
 }
 

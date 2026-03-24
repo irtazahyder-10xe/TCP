@@ -1,13 +1,12 @@
-#include "deleg_test.h"
-
 #include <stdint.h>
 
 #include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int delegation_test()
+int main()
 {
+    printf("CUSTOM DELEGATION TEST\n");
     InterruptInfo *log;
     uint32_t eiid;
     printf("\n========= SINGLE INTERRUPT TEST =========\n");
@@ -107,6 +106,6 @@ int delegation_test()
             return -1;
         }
     }
-    printf("Passed!\n");
+    printf("Test Passed!\n");
     return 0;
 }

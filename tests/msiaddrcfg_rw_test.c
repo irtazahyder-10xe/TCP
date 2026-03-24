@@ -1,5 +1,3 @@
-#include "msiaddrcfg_rw_test.h"
-
 #include <stdint.h>
 
 #include "aplic.h"
@@ -9,12 +7,12 @@
 #define SMIADDRCFGH_MASK    (APLIC_xMSICFGADDRH_BAPPN_MASK | \
                             (APLIC_xMSICFGADDRH_LHXS_MASK << \
                             APLIC_xMSICFGADDRH_LHXS_SHIFT))
-int msiaddrcfg_rw_test()
+int main()
 {
+    printf("APLIC MMR RMW TEST\n");
     /* Reading root M interrupt domain registers */
     uintptr_t root_msicfgaddr = ROOT_MIRQ_DOMAIN;
     uintptr_t child_msicfgaddr = L0_MIRQ_DOMAIN;
-    int exit_status = 0;
 
     uintptr_t xmsicfgaddr_mmrs[4] = {
         APLIC_MMSICFGADDR, APLIC_MMSICFGADDRH,
@@ -40,14 +38,14 @@ int msiaddrcfg_rw_test()
                 printf("Detected write to readonly child M domain mmsicfgaddrh!\n");
                 printf("0x%x does not match either %x or 0x80000000\n",
                        (uint64_t) c_value, APLIC_xMSICFGADDRH_L | p_value);
-                exit_status = -1;
+                return -1;
             }
         } else {
             if (c_value != 0 && c_value != p_value) {
                 printf("Detected write to readonly child M domain xmsicfgaddr!\n");
                 printf("0x%x does not match either 0x%x or 0x00000000\n",
                        (uint64_t) c_value, (uint64_t) p_value);
-                exit_status = -1;
+                return -1;
             }
         }
     }
@@ -61,15 +59,16 @@ int msiaddrcfg_rw_test()
                "Expected: 0x%x, Got: 0%x\n",
                0xdeadbeef & SMIADDRCFGH_MASK,
                (uint64_t) p_value);
-        exit_status = -1;
+        return -1;
     }
 
     /* Testing write to D bit of sourcecfg register when IDM is leaf */
     aplic_conf_sourcecfg(L0_MIRQ_DOMAIN, 1, 1, 1);
     if (mmio_read_word(L0_MIRQ_DOMAIN + 0x3004, 0) != 0) {
         printf("Invalid sourcecfg value at leaf interrupt domain!\n");
-        exit_status = -1;
+        return -1;
     }
 
-    return exit_status;
+    printf("Test Passed!\n");
+    return 0;
 }

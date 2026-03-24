@@ -148,15 +148,15 @@ _start:
 	bnez t0, 3f
 
 	/* By default all harts in supervisor mode */
-	li a0, 0
+	li a1, 0
 #ifdef GUESTS
 	/* If GUESTS is defined then all harts start
 	 * at virtual supervisor mode
 	 * By default VGEIN is set to 1
 	 */
-	li a0, 1
-#endif
 	li a1, 1
+#endif
+	li a0, 1
 	call priv_change
 
 	/* Checking HART ID, and making only the 0th core do initialization */

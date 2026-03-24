@@ -23,10 +23,10 @@ static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code,
     uintptr_t intr_domain = 0;
     for (uint8_t i = 0; i < IRQ_DOMAINS; i++) {
         topi = aplic_IDC_read_topi(irq_domain_table[i].base_addr,
-                                   (uint32_t) hartid);
+                                   (uint32_t) hart_id);
 
         iforce = aplic_IDC_read_iforce(irq_domain_table[i].base_addr,
-                                  (uint32_t) hartid);
+                                  (uint32_t) hart_id);
 
         /* Meaning we have spurious interrupt */
         if (!topi && iforce) {
@@ -42,7 +42,7 @@ static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code,
     }
 
     if (intr_domain) {
-        eiid = aplic_IDC_read_claimi(intr_domain, (uint32_t) hartid);
+        eiid = aplic_IDC_read_claimi(intr_domain, (uint32_t) hart_id);
         eiid >>= 16;
     } else {
         eiid = UINT64_MAX;

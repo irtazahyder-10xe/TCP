@@ -1,12 +1,13 @@
-#include "direct_mode_test.h"
-
 #include <stdint.h>
 
+#include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int direct_mode_test()
+int main()
 {
+    printf("DIRECT MODE TEST\n");
+    /* Direct Mode Testing */
     uint32_t hart_idx, base_incr;
     int32_t log_index, prev_log_index;
     InterruptInfo *log;
@@ -121,8 +122,10 @@ int direct_mode_test()
     release_mutex((uintptr_t) &intr_history_count_mutex);
 
     if (intr_history_count > (HARTS - 1) * 3) {
+        printf("Interrupts of disabled domain generated!\n");
         return -1;
     }
 
+    printf("Test Passed!\n");
     return 0;
 }

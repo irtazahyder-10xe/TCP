@@ -1,12 +1,12 @@
-#include "raw_irq_test.h"
-
+#include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
 #define IRQ_SRC 8
 #define EIID 100
-int raw_irq_test()
+int main()
 {
+    printf("RAW APLIC INTERRUPT TEST\n");
     /* Disabling irq src for ROOT domain */
     aplic_conf_sourcecfg(ROOT_MIRQ_DOMAIN, IRQ_SRC,
                          APLIC_SOURCECFG_SM_INACTIVE, false);
@@ -26,7 +26,10 @@ int raw_irq_test()
      * has set this interrupt as disabled.
      */
     if (intr_history_count > 0 || log->eiid == EIID) {
+        printf("Interrupt generated, even though parent sourcecfg is disabled!\n");
         return -1;
     }
+
+    printf("Test passed!\n");
     return 0;
 }

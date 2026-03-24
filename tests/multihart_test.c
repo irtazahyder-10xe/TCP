@@ -1,13 +1,15 @@
-#include "multihart_test.h"
-
 #include <stdint.h>
 
 #include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int multihart_test()
+int main()
 {
+    printf("MULTIHART TEST\n");
+    /**
+     * Generating interrupts in random range on HART 0
+     */
     InterruptInfo *log;
     uint32_t intrs = 10;
     uint32_t eiid;
@@ -25,10 +27,14 @@ int multihart_test()
         }
     }
     clear_intr_log();
-    printf("Passed!\n");
+    printf("Test Passed!\n");
 
     /* For testing multiple harts run `make run_vm HARTS = N` */
 #ifdef HARTS
+    printf("================ Multiple Hart Tests ================\n");
+    /**
+     * Generating interrupts in random range on other HARTS
+     */
     uint32_t hart_idx, setip_mask;
     /* Testing each hart induvidually at random range of interrupts */
     for (hart_idx = 1; hart_idx < HARTS; hart_idx++) {
@@ -55,7 +61,7 @@ int multihart_test()
             }
         }
         clear_intr_log();
-        printf("Passed!\n");
+        printf("Test Passed!\n");
     }
 
     /**
@@ -78,7 +84,7 @@ int multihart_test()
         printf("HARTS: [%d, %d]\n", hart_idx, hart_idx + intrs - 1);
 
         for (eiid = 0; eiid < intrs; eiid++) {
-            aplic_set_target(ROOT_MIRQ_DOMAIN, eiid + 31,
+            aplic_set_target(ROOT_MIRQ_DOMAIN, eiid + 32,
                              eiid + hart_idx, 0, eiid + 1);
         }
 
@@ -107,7 +113,7 @@ int multihart_test()
         }
         clear_intr_log();
     }
-    printf("Passed!\n");
+    printf("Test Passed!\n");
 #endif /* ifdef HARTS */
     return 0;
 }
