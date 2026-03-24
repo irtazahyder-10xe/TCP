@@ -20,8 +20,14 @@ static void external_interrupt_handler(EIIMode exp_code)
     for (uint8_t i = 0; i < IRQ_DOMAINS; i++) {
         topi = aplic_IDC_read_topi(irq_domain_table[i].base_addr,
                                    (uint32_t) hartid);
+        /* Meaning we have spurious interrupt */
+        if (!topi) {
+            intr_domain = irq_domain_table[i].base_addr;
+            break;
+        }
+
         prio = topi & APLIC_IDC_TOPI_PRIO_MASK;
-        if (prio && prio < best_prio) {
+        if (prio < best_prio) {
             best_prio = prio;
             intr_domain = irq_domain_table[i].base_addr;
         }
@@ -51,6 +57,8 @@ static void external_interrupt_handler(EIIMode exp_code)
     }
     eiid >>= 16;
 #endif /* ifdef DIRECT_TEST */
+    /* Sprurious interrupts in Direct Delivery mode will have special eiid of 0
+     * which is not possible to exist in IMSIC case */
     add_intr_log(mode, eiid, hartid);
 }
 
