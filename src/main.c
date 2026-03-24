@@ -21,10 +21,10 @@ int main()
     // exit_status = multihart_test();
     // exit_status = eithreshold_test();
     // exit_status = msiaddrcfg_rw_test();
-    // exit_status = aia_guest_test();
+    exit_status = aia_guest_test();
     // exit_status = msi_priority_test();
     // exit_status = raw_irq_test();
-    exit_status = same_eiid_test();
+    // exit_status = same_eiid_test();
     // exit_status = multihart_multideleg_test();
     // exit_status = direct_mode_test();
 

@@ -4,6 +4,7 @@
 
 #include "aplic.h"
 #include "interrupt_log.h"
+#include "mmio.h"
 
 #define GUESTS          5
 #define INTR_PER_GUEST  2
@@ -18,8 +19,9 @@ int aia_guest_test()
         "csrs hstatus, t0   \n\t"
         "csrsi vsstatus, 0x2 \n\t"
         "li t0, -2          \n\t"
-        "csrs hgeie, t0     \n\t"
         "li t0, 1 << 10     \n\t"
+        "li t0, 1 << 9      \n\t"
+        "csrs vsie, t0      \n\t"
         "csrs hie, t0       \n\t"
         "csrs hvip, t0"
         ::: "t0", "memory");
@@ -53,6 +55,7 @@ int aia_guest_test()
         "li t0, -2 \n\t"
         "csrw sireg, t0 \n\t"
         ::: "t0", "memory");
+    // mmio_write_word(0x28001000, 0, 1);
 
     InterruptInfo *log;
     while (intr_history_count < 1);
