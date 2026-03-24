@@ -30,3 +30,5 @@ void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hartid);
 void clear_intr_log(void);
 
 InterruptInfo *get_intr_log(uint64_t index);
+
+int32_t linear_search(uint64_t eiid);
