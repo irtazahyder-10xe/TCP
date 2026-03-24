@@ -6,10 +6,14 @@
 #include "interrupt_log.h"
 #include "riscv_encoding.h"
 
-uintptr_t *c_trap_handler(uint64_t hart_id, uint64_t mcause,
-                          uint64_t mstatus, uintptr_t *mepc);
+uintptr_t *c_mmode_trap_handler(uint64_t hart_id, uint64_t mcause,
+                                uint64_t mstatus, uintptr_t *mepc);
+uintptr_t *c_smode_trap_handler(uint64_t guest_idx, uint64_t hart_id,
+                                uint64_t mcause, uint64_t mstatus,
+                                uintptr_t *mepc);
 
-static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code)
+static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code,
+                                       uint64_t guest_id)
 {
     uint64_t eiid;
     EIIMode mode = exp_code;
@@ -47,23 +51,25 @@ static void external_interrupt_handler(uint64_t hart_id, EIIMode exp_code)
 #else
     switch (exp_code) {
     case S:
-            __asm__ volatile ("csrrw %0, stopei, zero \n\t"
+            __asm__ volatile ("csrrw %0, stopei, zero   \n\t"
                               : "=r" (eiid):);
             break;
     case VS:
-            __asm__ volatile ("csrrw %0, vstopei, zero \n\t"
+            __asm__ volatile ("csrrw %0, vstopei, zero  \n\t"
                               : "=r" (eiid):);
             break;
     case M:
-            __asm__ volatile ("csrrw %0, mtopei, zero \n\t"
+            __asm__ volatile ("csrrw %0, mtopei, zero   \n\t"
                               : "=r" (eiid):);
             break;
+    default:
+        eiid = 0;
     }
     eiid >>= 16;
 #endif /* ifdef DIRECT_TEST */
     /* Sprurious interrupts in Direct Delivery mode will have special eiid of 0
      * which is not possible to exist in IMSIC case */
-    add_intr_log(mode, eiid, hart_id);
+    add_intr_log(mode, eiid, hart_id, guest_id);
 }
 
 static void exception_handler(uint64_t exp_code, uint64_t mstatus, uint64_t *mepc)
@@ -77,22 +83,59 @@ static void exception_handler(uint64_t exp_code, uint64_t mstatus, uint64_t *mep
                       ::: "a0");
 }
 
-uintptr_t *c_trap_handler(uint64_t hart_id, uint64_t mcause,
-                          uint64_t mstatus, uintptr_t *mepc)
+uintptr_t *c_mmode_trap_handler(uint64_t hart_id, uint64_t mcause,
+                                uint64_t mstatus, uintptr_t *mepc)
 {
     /* Extracting interrupt and exception code from mcause */
     bool is_interrupt = (mcause >> 63);
     uint64_t exp_code = (mcause & 0x7FFFFFFFFFFFFFFF);
 
-    // printf("\n===========\n%s\nmcause: %d\n===========\n",
-    //        is_interrupt ? "Interrupt" : "Exception",
-    //        exp_code);
-
     if (is_interrupt && (9 <= exp_code && exp_code <= 11)) {
-        external_interrupt_handler(hart_id, (EIIMode) exp_code);
+        external_interrupt_handler(hart_id, (EIIMode) exp_code, 0);
     } else if (!is_interrupt) {
         exception_handler(exp_code, mstatus, mepc);
     }
 
     return mepc;
+}
+
+uintptr_t *c_smode_trap_handler(uint64_t guest_idx, uint64_t hart_id,
+                                uint64_t scause, uint64_t sstatus,
+                                uintptr_t *sepc)
+{
+    /* Extracting interrupt and exception code from mcause */
+    bool is_interrupt = (scause >> 63);
+    uint64_t exp_code = (scause & 0x7FFFFFFFFFFFFFFF);
+
+    if (is_interrupt && (9 <= exp_code && exp_code <= 11)) {
+        external_interrupt_handler(hart_id, (EIIMode) exp_code, guest_idx);
+    } else if (!is_interrupt) {
+        exception_handler(exp_code, sstatus, sepc);
+    }
+
+    printf("Guest ID: %d\n", guest_idx);
+
+#ifdef GUESTS
+    uint32_t tmp;
+    if (is_interrupt && exp_code == 10) {
+        __asm__ volatile ("csrr %0, vstopei \n\t"
+                          : "=r" (tmp):);
+        /* If no more pending interrupts in this guest, we update our guest */
+        if (!tmp){
+            guest_idx = (guest_idx + 1) % (GUESTS + 1);
+            if (!guest_idx) {
+                guest_idx = 1;
+            }
+
+            __asm__ volatile (
+                "li t0, 0x3f << 12  \n\t"
+                "csrc hstatus, t0   \n\t"
+                "slli t0, %0, 12    \n\t"
+                "csrs hstatus, t0   \n\t"
+                :: "r" (guest_idx) : "t0", "memory");
+        }
+    }
+#endif /* ifdef GUESTS */
+
+    return sepc;
 }
