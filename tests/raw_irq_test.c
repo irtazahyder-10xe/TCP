@@ -8,11 +8,11 @@
 int raw_irq_test()
 {
     /* Disabling irq src for ROOT domain */
-    aplic_conf_sourcecfg(IRQ_SRC, ROOT_MIRQ_DOMAIN,
+    aplic_conf_sourcecfg(ROOT_MIRQ_DOMAIN, IRQ_SRC,
                          APLIC_SOURCECFG_SM_INACTIVE, false);
 
     /* Sending a MSI directly by writing to supervisor irq domain */
-    aplic_conf_sourcecfg(IRQ_SRC, L0_SIRQ_DOMAIN,
+    aplic_conf_sourcecfg(L0_SIRQ_DOMAIN, IRQ_SRC,
                          APLIC_SOURCECFG_SM_DETACH, false);
     aplic_setie(L0_SIRQ_DOMAIN, 0, 0xFFFFFFFF);
 
@@ -25,7 +25,7 @@ int raw_irq_test()
      * No interrupt should be generated as the sourcecfg register of root domain
      * has set this interrupt as disabled.
      */
-    if (log->eiid == EIID) {
+    if (intr_history_count > 0 || log->eiid == EIID) {
         return -1;
     }
     return 0;

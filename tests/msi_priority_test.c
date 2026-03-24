@@ -13,7 +13,7 @@ int msi_priority_test()
      * if the EIIDs are resolved in the correct order.
      */
     for (i = 1; i <= 10; i++) {
-        aplic_set_target(ROOT_MIRQ_DOMAIN, i - 1, 0, 0, 11 - i);
+        aplic_set_target(ROOT_MIRQ_DOMAIN, i, 0, 0, 11 - i);
     }
 
     aplic_setip(ROOT_MIRQ_DOMAIN, 0, 0x7fe);

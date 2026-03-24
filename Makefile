@@ -35,13 +35,11 @@ BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 PREFIX := riscv64-unknown-elf
 GCC := $(PREFIX)-gcc
 OBJDUMP := $(PREFIX)-objdump
-ASM := $(PREFIX)-as
 RISCV_GDB := $(PREFIX)-gdb
 x86_GDB := gdb
 
 CPATH := ./include
 LDFLAGS := -fdata-sections -Wl,--gc-sections
-ASFLAGS := -march=rv64g -mabi=lp64
 CFLAGS := -march=rv64g -mabi=lp64 -mcmodel=medany -g -I $(CPATH) \
 	  -Wall -Werror -Wcast-align -Wconversion -Wrestrict -Wrestrict \
 	  -Wconversion -Wsign-conversion -Wshadow -Wpointer-arith -Wcast-align \
@@ -145,5 +143,5 @@ $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 
 $(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
 	@mkdir -p build
-	@$(ASM) $(ASFLAGS) -g $< -o $@
+	@$(GCC) $(CFLAGS) -c $< -o $@
 
