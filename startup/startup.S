@@ -187,7 +187,7 @@ trap_handler:
 	csrr a2, mstatus
 	csrr a3, mepc
 
-	call c_trap_handler
+	call c_mmode_trap_handler
 	csrw mepc, a0
 
 	POP_ALL
@@ -209,12 +209,15 @@ s_trap_handler:
 	 * interrupt to be generated.
 	 */
 	PUSH_ALL
-	csrr a0, sscratch
-	csrr a1, scause
-	csrr a2, sstatus
-	csrr a3, sepc
+	csrr a0, hstatus
+	srli a0, a0, 12
+	andi a0, a0, 0x3f
+	csrr a1, sscratch
+	csrr a2, scause
+	csrr a3, sstatus
+	csrr a4, sepc
 
-	call c_trap_handler
+	call c_smode_trap_handler
 	csrw sepc, a0
 
 	POP_ALL
