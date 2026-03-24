@@ -15,19 +15,23 @@ static void external_interrupt_handler(EIIMode exp_code)
     uint64_t hartid = read_csr(mhartid);
 
 #ifdef DIRECT_MODE
-    uint32_t topi, best_prio = UINT32_MAX, prio;
+    uint32_t topi, best_prio = UINT32_MAX, prio, iforce;
     uintptr_t intr_domain = 0;
     for (uint8_t i = 0; i < IRQ_DOMAINS; i++) {
         topi = aplic_IDC_read_topi(irq_domain_table[i].base_addr,
                                    (uint32_t) hartid);
+
+        iforce = aplic_IDC_read_iforce(irq_domain_table[i].base_addr,
+                                  (uint32_t) hartid);
+
         /* Meaning we have spurious interrupt */
-        if (!topi) {
+        if (!topi && iforce) {
             intr_domain = irq_domain_table[i].base_addr;
             break;
         }
 
         prio = topi & APLIC_IDC_TOPI_PRIO_MASK;
-        if (prio < best_prio) {
+        if (topi && prio < best_prio) {
             best_prio = prio;
             intr_domain = irq_domain_table[i].base_addr;
         }

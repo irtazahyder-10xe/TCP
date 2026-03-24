@@ -74,8 +74,8 @@ void clear_intr_log()
     release_mutex((uintptr_t) &intr_history_count_mutex);
 }
 
-int32_t linear_search(uint64_t eiid) {
-    for (int32_t i = 0; i < LOG_SIZE; i++) {
+int32_t linear_search(uint64_t eiid, uint64_t max_idx) {
+    for (int32_t i = 0; i < max_idx; i++) {
         if (intr_history[i].eiid == eiid) {
             return i;
         }

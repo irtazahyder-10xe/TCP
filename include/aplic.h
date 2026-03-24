@@ -64,6 +64,9 @@
 #define APLIC_SETIP_BASE               0x1c00
 #define APLIC_SETIPNUM                 0x1cdc
 
+#define APLIC_CLRIP_BASE               0x1d00
+#define APLIC_CLRIPNUM                 0x1ddc
+
 #define APLIC_SETIE_BASE               0x1e00
 
 #define APLIC_CLRIE_BASE               0x1f00
@@ -134,6 +137,15 @@ void aplic_init(uint32_t irq_src_count);
  * @param bit_mask 32-bit mask to set the 32 bit MMR setie[k]
  */
 void aplic_setip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
+
+/**
+ * @brief Disables pending interrupt in irq_domain based on bit_mask
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param k Index of clrie[k] MMR to set
+ * @param bit_mask 32-bit mask to set the 32 bit MMR clrip[k]
+ */
+void aplic_clrip(uintptr_t irq_domain, uint32_t k, uint32_t bit_mask);
 
 /**
  * @brief Enables interrupt in irq_domain based on bit_mask
@@ -247,6 +259,16 @@ void aplic_conf_IDC(uintptr_t irq_domain, uint32_t hart_index,
  */
 void aplic_IDC_write_iforce(uintptr_t irq_domain, uint32_t hart_index,
                       uint32_t iforce);
+
+/**
+ * @brief Reads value of iforce in IDC
+ *
+ * @param irq_domain Interrupt Domain address
+ * @param hart_index Target hart id
+ *
+ * @return uint32_t value of iforce
+ */
+uint32_t aplic_IDC_read_iforce(uintptr_t irq_domain, uint32_t hart_idx);
 
 /**
  * @brief Assert/Deassert iforce value in IDC

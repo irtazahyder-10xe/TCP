@@ -16,19 +16,18 @@ int direct_mode_test()
     aplic_set_target_DM(ROOT_MIRQ_DOMAIN, 1, 0, 0);
     aplic_setip(ROOT_MIRQ_DOMAIN, 0, 0x2);
 
-    log = get_intr_log(0);
-    if (log->eiid == 1) {
+    if (intr_history_count) {
         return -1;
     }
 
+    aplic_clrip(ROOT_MIRQ_DOMAIN, 0, 0x2);
+
     /* Testing ithreshold IDC MMR */
     aplic_conf_IDC(ROOT_MIRQ_DOMAIN, 0, 1, 3);
-    aplic_set_target_DM(ROOT_MIRQ_DOMAIN, 1, 0, 0);
     aplic_set_target_DM(ROOT_MIRQ_DOMAIN, 2, 0, 5);
     aplic_setip(ROOT_MIRQ_DOMAIN, 0, 0x6);
 
-    log = get_intr_log(0);
-    if (log->eiid != 1) {
+    if (intr_history_count != 1) {
         return -1;
     }
 
@@ -37,7 +36,7 @@ int direct_mode_test()
     aplic_conf_IDC(ROOT_MIRQ_DOMAIN, 0, 0, 3);
     aplic_IDC_write_iforce(ROOT_MIRQ_DOMAIN, 0, 1);
 
-    log = get_intr_log(1);
+    log = get_intr_log(2);
     if (log->mode != 0) {
         return -1;
     }
@@ -46,15 +45,12 @@ int direct_mode_test()
     aplic_conf_IDC(ROOT_MIRQ_DOMAIN, 0, 1, 3);
     aplic_IDC_write_iforce(ROOT_MIRQ_DOMAIN, 0, 1);
 
-    log = get_intr_log(1);
+    log = get_intr_log(2);
     if (!(log->eiid == 0 && log->mode == M)) {
         return -1;
     }
 
     clear_intr_log();
-    /**
-     * Testing basic interrupt sending to different harts in IDC
-     */
 
     /**
      * MULTIHART TEST
@@ -74,13 +70,6 @@ int direct_mode_test()
 
     aplic_setip(L0_SIRQ_DOMAIN, 0, ((1 << (HARTS * 3)) - 1) * 2);
 
-    /**
-     * Ensuring interrupts received based on given priority.
-     *
-     * As we know the highest priority interrupt received would be
-     * `hart_idx + 3` then `hart_idx + 2` then finally `hart_idx + 1`,
-     * base_incr is reduced to compare eiid.
-     */
     while (1) {
         acquire_mutex((uintptr_t) &intr_history_count_mutex);
         if (intr_history_count >= HARTS * 3) {
@@ -88,15 +77,20 @@ int direct_mode_test()
         }
         release_mutex((uintptr_t) &intr_history_count_mutex);
     }
+    release_mutex((uintptr_t) &intr_history_count_mutex);
 
     /**
-     * Checking interrupt for each hart and ensuring they are
-     * in order (based on 3 bit masked priority).
+     * Ensuring interrupts received based on given priority.
+     *
+     * As we know the highest priority interrupt received would be
+     * `hart_idx + 3` then `hart_idx + 2` then finally `hart_idx + 1`,
+     * base_incr is reduced to compare eiid.
      */
     for (hart_idx = 0; hart_idx < HARTS; hart_idx++) {
         prev_log_index = -1;
         for (base_incr = 3; base_incr > 0; base_incr--) {
-            log_index = linear_search(3 * hart_idx + base_incr);
+            log_index = linear_search(3 * hart_idx + base_incr,
+                                      intr_history_count);
             if (log_index < 0 || log_index < prev_log_index) {
                 return -1;
             }
@@ -109,5 +103,26 @@ int direct_mode_test()
             prev_log_index = log_index;
         }
     }
+
+    /**
+     * Disabling IDC of harts 0 and observing if hart 0 still
+     * receives interrupts
+     */
+    clear_intr_log();
+    aplic_conf_IDC(L0_SIRQ_DOMAIN, 0, 0, 0);
+    aplic_setip(L0_SIRQ_DOMAIN, 0, ((1 << (HARTS * 3)) - 1) * 2);
+    while (1) {
+        acquire_mutex((uintptr_t) &intr_history_count_mutex);
+        if (intr_history_count >= (HARTS - 1) * 3) {
+            break;
+        }
+        release_mutex((uintptr_t) &intr_history_count_mutex);
+    }
+    release_mutex((uintptr_t) &intr_history_count_mutex);
+
+    if (intr_history_count > (HARTS - 1) * 3) {
+        return -1;
+    }
+
     return 0;
 }
