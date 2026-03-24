@@ -1,7 +1,9 @@
 SHELL := /bin/bash
 
 HARTS ?= 1
+GUESTS ?= 0
 TESTFLAGS = -DHARTS=$(HARTS)
+TEST_FILE ?= tests/same_eiid_test.c
 # =================== QEMU ===================
 
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
@@ -9,18 +11,18 @@ QEMU_FLAGS := --cpu=x86_64 --enable-debug
 
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
-GUEST_CFG := aia-guests=5
+GUEST_CFG := aia-guests=$(GUESTS)
 MACHINE := -M virt,aia=aplic-imsic
-ifeq ($(GUEST_TEST),true)
+ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DGUESTS=5
+	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
 endif
-ifeq ($(DELEG_TEST),true)
+ifeq ($(CUSTOM_DELEG),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DDELEG_TEST=$(DELEG_TEST)
+	TESTFLAGS := $(TESTFLAGS) -DDELEG_CONF
 endif
-ifeq ($(MSI_PRIO_TEST),true)
-	TESTFLAGS := $(TESTFLAGS) -DMSI_PRIO_TEST
+ifeq ($(PRIO_INDEX),true)
+	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
 endif
 
 CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
@@ -62,10 +64,11 @@ ASM_DIR := startup
 
 ASM_FILES := $(wildcard $(ASM_DIR)/*.S)
 SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
-TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
+# TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
 OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
-	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
-	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES))
+	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES)) \
+	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILE)) \
+	     #$(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
 
 BOOT_FILE := bin/boot.elf
 DTB ?=

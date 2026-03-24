@@ -103,7 +103,7 @@
 /**
  * @name Number of IRQ_DOMAINS
  */
-#ifdef DELEG_TEST
+#ifdef DELEG_CONF
 #define IRQ_DOMAINS 5
 #else
 #define IRQ_DOMAINS 2

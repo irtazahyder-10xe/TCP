@@ -1,10 +1,10 @@
-#include "same_eiid_test.h"
-
+#include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int same_eiid_test()
+int main()
 {
+    printf("SAME EIID TEST\n");
     /* Sending the same eiid at the same time, so only 1 interrupt is to be generated */
     aplic_set_target(ROOT_MIRQ_DOMAIN, 1, 0, 0, 1);
     aplic_set_target(ROOT_MIRQ_DOMAIN, 2, 0, 0, 1);
@@ -13,5 +13,6 @@ int same_eiid_test()
     if (intr_history_count != 1) {
         return -1;
     }
+    printf("Test Passed!\n");
     return 0;
 }

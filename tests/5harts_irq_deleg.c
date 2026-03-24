@@ -1,10 +1,11 @@
-#include "5harts_irq_deleg.h"
-
+#include "uart.h"
 #include "aplic.h"
 #include "interrupt_log.h"
 
-int multihart_multideleg_test()
+int main()
 {
+    /* Multihart delegation test */
+    printf("MULTIHART DELEGATION TEST\n");
     /**
      * We will have 5 harts, where each interrupt would be generated on each of those
      * harts in the specific interrupt domain.
@@ -58,5 +59,6 @@ int multihart_multideleg_test()
         }
     }
 
+    printf("Test passed!\n");
     return 0;
 }
