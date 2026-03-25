@@ -26,6 +26,29 @@ _start:
 	la t0, s_trap_handler
 	csrw stvec, t0
 
+#ifdef PRIV_DELEG
+	/* If delegation test, then we resolve SEI in S mode and VSEI in VS mode */
+	li t0, 1 << 9
+	csrs mideleg, t0
+
+#ifdef GUESTS
+	li t0, 1 << 10
+	csrs hideleg, t0
+	/**
+	 * As we have no method of changing VGEIN in VS mode, we will use ecall
+	 * to update VGEIN in hypervisor mode
+	 */
+	csrs medeleg, t0
+
+	csrr t0, mhartid
+	csrw vsscratch, t0
+
+	la t0, vs_trap_handler
+	csrw vstvec, t0
+#endif
+
+#endif
+
 	/* Enabling global and local interrupts */
 	li t0, MSTATUS_SIE
 	ori t0, t0, MSTATUS_SPIE
@@ -209,13 +232,13 @@ s_trap_handler:
 	 * interrupt to be generated.
 	 */
 	PUSH_ALL
-	csrr a0, hstatus
-	srli a0, a0, 12
-	andi a0, a0, 0x3f
-	csrr a1, sscratch
-	csrr a2, scause
-	csrr a3, sstatus
-	csrr a4, sepc
+	csrr a0, sscratch
+	csrr a1, scause
+	csrr a2, sstatus
+	csrr a3, sepc
+	csrr a4, hstatus
+	srli a4, a4, 12
+	andi a4, a4, 0x3f
 
 	call c_smode_trap_handler
 	csrw sepc, a0
@@ -224,6 +247,29 @@ s_trap_handler:
 
 	sret
 	.size s_trap_handler, .-s_trap_handler
+
+	/**
+	 * VS mode trap handler wrapper function.
+	 * NOTE: Accessing alias CSRs here
+	 */
+	.section .text
+	.global trap_handler
+	.type trap_handler, @function
+	.option norvc
+vs_trap_handler:
+	PUSH_ALL
+	csrr a0, sscratch
+	csrr a1, scause
+	csrr a2, sstatus
+	csrr a3, sepc
+
+	call c_vsmode_trap_handler
+	csrw sepc, a0
+
+	POP_ALL
+
+	sret
+	.size trap_handler, .-trap_handler
 
 	/**
 	 * Function to downgrade privilege mode of harts

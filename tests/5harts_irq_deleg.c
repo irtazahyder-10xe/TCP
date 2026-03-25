@@ -44,17 +44,17 @@ int main()
     InterruptInfo *log;
     for (hart_idx = 0; hart_idx < 5; hart_idx++) {
         log = get_intr_log(hart_idx + 10);
-        if (!(log->mode == M && log->hartid == hart_idx)) {
+        if (!(log->mode == M && log->hart_id == hart_idx)) {
             return -1;
         }
 
         log = get_intr_log(hart_idx + 15);
-        if (!(log->mode == S && log->hartid == hart_idx)) {
+        if (!(log->mode == S && log->hart_id == hart_idx)) {
             return -1;
         }
 
         log = get_intr_log(hart_idx + 20);
-        if (!(log->mode == S && log->hartid == hart_idx)) {
+        if (!(log->mode == S && log->hart_id == hart_idx)) {
             return -1;
         }
     }

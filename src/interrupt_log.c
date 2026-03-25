@@ -46,8 +46,8 @@ uint32_t rand()
 InterruptInfo intr_history[LOG_SIZE];
 uint64_t intr_history_count;
 
-void add_intr_log(EIIMode mode, uint64_t eiid,
-                  uint64_t hartid, uint64_t guestid)
+void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hart_id,
+                  uint64_t guest_id, EIIMode trap_mode)
 {
     acquire_mutex((uintptr_t) &intr_history_count_mutex);
     if (intr_history_count >= LOG_SIZE) {
@@ -58,13 +58,15 @@ void add_intr_log(EIIMode mode, uint64_t eiid,
     /* Acts like a stack, saving the most recent interrupt first */
     intr_history[intr_history_count].mode = mode;
     intr_history[intr_history_count].eiid = eiid;
-    intr_history[intr_history_count].hartid = hartid;
-    intr_history[intr_history_count].guestid = 0;
+    intr_history[intr_history_count].hart_id = hart_id;
+    intr_history[intr_history_count].guest_id = 0;
+    intr_history[intr_history_count].trap_mode = trap_mode;
 #else
     intr_history[eiid % LOG_SIZE].mode = mode;
     intr_history[eiid % LOG_SIZE].eiid = eiid;
-    intr_history[eiid % LOG_SIZE].hartid = hartid;
-    intr_history[eiid % LOG_SIZE].guestid = guestid;
+    intr_history[eiid % LOG_SIZE].hart_id = hart_id;
+    intr_history[eiid % LOG_SIZE].guest_id = guest_id;
+    intr_history[eiid % LOG_SIZE].trap_mode = trap_mode;
 #endif
     intr_history_count++;
     release_mutex((uintptr_t) &intr_history_count_mutex);

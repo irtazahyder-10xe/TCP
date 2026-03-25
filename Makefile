@@ -13,6 +13,15 @@ QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
 GUEST_CFG := aia-guests=$(GUESTS)
 MACHINE := -M virt,aia=aplic-imsic
+CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
+ACCEL := -accel tcg
+DEVICE :=
+BACKEND := -serial mon:stdio
+INTERFACE := -nographic
+BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
+
+# =================== TEST CONFIGURATIONS ===================
+
 ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
 	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
@@ -24,19 +33,13 @@ endif
 ifeq ($(PRIO_INDEX),true)
 	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
 endif
-
-CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
-ACCEL := -accel tcg
-DEVICE :=
+ifeq ($(PRIV_DELEG),true)
+	TESTFLAGS := $(TESTFLAGS) -DPRIV_DELEG
+endif
 ifeq ($(DIRECT_MODE),true)
 	MACHINE := -M virt,aia=aplic
 	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
-	DEVICE := -device edu
 endif
-
-BACKEND := -serial mon:stdio
-INTERFACE := -nographic
-BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 
 # =================== GCC ===================
 

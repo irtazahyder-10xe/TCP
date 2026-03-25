@@ -22,7 +22,7 @@ int main()
         log = get_intr_log(eiid);
         if (!log ||
             !(log->mode == M && log->eiid == eiid &&
-            log->hartid == 0)) {
+            log->hart_id == 0)) {
             return -1;
         }
     }
@@ -30,7 +30,7 @@ int main()
     printf("Test Passed!\n");
 
     /* For testing multiple harts run `make run_vm HARTS = N` */
-#ifdef HARTS
+#if HARTS > 1
     printf("================ Multiple Hart Tests ================\n");
     /**
      * Generating interrupts in random range on other HARTS
@@ -56,7 +56,7 @@ int main()
             log = get_intr_log(eiid);
             if (!log ||
                 !(log->mode == M && log->eiid == eiid &&
-                log->hartid == hart_idx)) {
+                log->hart_id == hart_idx)) {
                 return -1;
             }
         }
@@ -107,7 +107,7 @@ int main()
             log = get_intr_log(eiid + 1);
             if (!log ||
                 !(log->mode == M && log->eiid == (eiid + 1) &&
-                log->hartid == (hart_idx + eiid))) {
+                log->hart_id == (hart_idx + eiid))) {
                 return -1;
             }
         }

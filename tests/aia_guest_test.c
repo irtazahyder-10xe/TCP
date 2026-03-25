@@ -49,7 +49,7 @@ int main()
         for (uint32_t eiid = 1; eiid <= INTR_PER_GUEST; eiid++) {
             k = (guest_idx - 1) * INTR_PER_GUEST + eiid;
             log = get_intr_log(k);
-            if (!(log->mode == VS && log->guestid == guest_idx)) {
+            if (!(log->mode == VS && log->guest_id == guest_idx)) {
                 printf("External Guest Interrupt not generated!\n");
                 return -1;
             }
