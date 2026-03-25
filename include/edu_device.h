@@ -1,5 +1,6 @@
 #include <stdint.h>
-
+/* ======================= DO NOT USE ======================= */
+/* THIS DOES NOT WORK, PCI ADDRESSES WORK DIFFERENTLY */
 #define EDU_MMIO_ADDR   0x10100000
 
 #define EDU_IRQ_STATUS  0x24

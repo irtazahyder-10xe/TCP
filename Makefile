@@ -39,7 +39,6 @@ endif
 ifeq ($(DIRECT_MODE),true)
 	MACHINE := -M virt,aia=aplic
 	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
-	DEVICE := -device edu
 endif
 
 # =================== GCC ===================
