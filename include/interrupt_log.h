@@ -11,8 +11,9 @@ typedef enum EIIMode {
 typedef struct InterruptInfo {
     EIIMode mode;
     uint64_t eiid;
-    uint64_t hartid;
-    uint64_t guestid;
+    uint64_t hart_id;
+    uint64_t guest_id;
+    EIIMode trap_mode;
 } InterruptInfo;
 
 extern uint64_t intr_history_count;
@@ -26,8 +27,8 @@ void srand(uint32_t seed);
 
 uint32_t rand(void);
 
-void add_intr_log(EIIMode mode, uint64_t eiid,
-                  uint64_t hartid, uint64_t guestid);
+void add_intr_log(EIIMode mode, uint64_t eiid, uint64_t hart_id,
+                  uint64_t guest_id, EIIMode trap_mode);
 
 void clear_intr_log(void);
 

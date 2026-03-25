@@ -14,7 +14,7 @@ int main()
     log = get_intr_log(0);
 
     if (!log ||
-        !(log->mode == M && log->eiid == 64ULL && log->hartid == 0)) {
+        !(log->mode == M && log->eiid == 64ULL && log->hart_id == 0)) {
         return -1;
     }
     printf("Passed!\n");
@@ -24,7 +24,7 @@ int main()
     for (eiid = 30; eiid < 35; eiid++) {
         log = get_intr_log(eiid);
         if (!log ||
-            !(log->mode == M && log->eiid == eiid && log->hartid == 0)) {
+            !(log->mode == M && log->eiid == eiid && log->hart_id == 0)) {
             return -1;
         }
     }
@@ -57,7 +57,7 @@ int main()
         log = get_intr_log(M0_1_intr[i]);
         if (!log ||
             !(log->mode == M && log->eiid == M0_1_intr[i] &&
-            log->hartid == 0)) {
+            log->hart_id == 0)) {
             return -1;
         }
     }
@@ -72,7 +72,7 @@ int main()
         log = get_intr_log(S1_1_intr[i]);
         if (!log ||
             !(log->mode == S && log->eiid == S1_1_intr[i] &&
-            log->hartid == 0)) {
+            log->hart_id == 0)) {
             return -1;
         }
     }
@@ -87,7 +87,7 @@ int main()
         log = get_intr_log(S1_0_intr[i]);
         if (!log ||
             !(log->mode == S && log->eiid == S1_0_intr[i] &&
-            log->hartid == 0)) {
+            log->hart_id == 0)) {
             return -1;
         }
     }
@@ -102,7 +102,7 @@ int main()
         log = get_intr_log(ROOT_intr[i]);
         if (!log ||
             !(log->mode == M && log->eiid == ROOT_intr[i] &&
-            log->hartid == 0)) {
+            log->hart_id == 0)) {
             return -1;
         }
     }
