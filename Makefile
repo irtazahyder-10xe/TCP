@@ -8,6 +8,7 @@ TEST_FILE ?= tests/same_eiid_test.c
 
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
+QEMU_TRACE_BACKENDS := log
 
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
@@ -21,26 +22,27 @@ INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 
 # =================== TEST CONFIGURATIONS ===================
-
+ifneq ($(TRACE), "")
+	INTERFACE := $(INTERFACE) -trace "module_*",file=trace.log
+endif
 ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
 	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
 endif
-ifeq ($(CUSTOM_DELEG),true)
+ifneq ($(CUSTOM_DELEG), "")
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 	TESTFLAGS := $(TESTFLAGS) -DDELEG_CONF
 endif
-ifeq ($(PRIO_INDEX),true)
+ifneq ($(PRIO_INDEX), "")
 	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
 endif
-ifeq ($(PRIV_DELEG),true)
+ifneq ($(PRIV_DELEG), "")
 	TESTFLAGS := $(TESTFLAGS) -DPRIV_DELEG
 endif
-ifeq ($(DIRECT_MODE),true)
+ifneq ($(DIRECT_MODE), "")
 	MACHINE := -M virt,aia=aplic
 	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
 endif
-
 # =================== GCC ===================
 
 PREFIX := riscv64-unknown-elf
@@ -84,7 +86,8 @@ help:
 build_env:
 	@mkdir -p $(ENV_DIR); \
 	cd $(ENV_DIR); \
-	$(QEMU_PATH)/configure --target-list=$(TARGETS); \
+	$(QEMU_PATH)/configure --target-list=$(TARGETS) \
+	--enable-trace-backends=$(QEMU_TRACE_BACKENDS); \
 	make -j $(nproc)
 
 clean_env:
