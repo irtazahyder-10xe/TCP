@@ -3,7 +3,7 @@ SHELL := /bin/bash
 HARTS ?= 1
 GUESTS ?= 0
 TESTFLAGS = -DHARTS=$(HARTS)
-TEST_FILE ?= tests/same_eiid_test.c
+TEST_FILE ?= tests/aplic/same_eiid_test.c
 # =================== QEMU ===================
 
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
@@ -22,26 +22,26 @@ INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 
 # =================== TEST CONFIGURATIONS ===================
-ifneq ($(TRACE), "")
-	INTERFACE := $(INTERFACE) -trace "module_*",file=trace.log
+ifeq ($(TRACE),true)
+	INTERFACE += -trace "module_*",file=trace.log
 endif
 ifneq ($(GUESTS),0)
-	MACHINE := $(MACHINE),$(GUEST_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
+	MACHINE += ,$(GUEST_CFG)
+	TESTFLAGS += -DGUESTS=$(GUESTS)
 endif
-ifneq ($(CUSTOM_DELEG), "")
-	MACHINE := $(MACHINE),$(DOMAIN_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DDELEG_CONF
+ifeq ($(CUSTOM_DELEG),true)
+	MACHINE += ,$(DOMAIN_CFG)
+	TESTFLAGS += -DDELEG_CONF
 endif
-ifneq ($(PRIO_INDEX), "")
-	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
+ifeq ($(PRIO_INDEX),true)
+	TESTFLAGS += -DPRIORITY_BASED_INDEX
 endif
-ifneq ($(PRIV_DELEG), "")
-	TESTFLAGS := $(TESTFLAGS) -DPRIV_DELEG
+ifeq ($(PRIV_DELEG),true)
+	TESTFLAGS += -DPRIV_DELEG
 endif
-ifneq ($(DIRECT_MODE), "")
+ifeq ($(DIRECT_MODE),true)
 	MACHINE := -M virt,aia=aplic
-	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
+	TESTFLAGS += -DDIRECT_MODE
 endif
 # =================== GCC ===================
 
@@ -69,11 +69,10 @@ ASM_DIR := startup
 
 ASM_FILES := $(wildcard $(ASM_DIR)/*.S)
 SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
-# TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
-OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
-	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES)) \
-	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILE)) \
-	     #$(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
+TEST_FILES := $(wildcard $(TEST_DIR)/**/*.c)
+OBJ_FILES := $(patsubst %.S,$(BUILD_DIR)/%.o,$(notdir $(ASM_FILES))) \
+	     $(patsubst %.c,$(BUILD_DIR)/%.o,$(notdir $(SRC_FILES))) \
+	     $(patsubst %.c,$(BUILD_DIR)/%.o,$(notdir $(TEST_FILE))) \
 
 BOOT_FILE := bin/boot.elf
 DTB ?=
@@ -81,7 +80,8 @@ DTB ?=
 # xxx-linux-user for user emulation
 .PHONY: help, build_env, clean_env, build, clean, run_vm, dtb_to_dts, gdb, clean
 help:
-	echo "For debugging: make run_vm DEBUG=\"-s -S\""
+	@echo "For debugging: make run_vm DEBUG=\"-s -S\""
+	@echo $(TEST_FILES)
 
 build_env:
 	@mkdir -p $(ENV_DIR); \
@@ -148,15 +148,13 @@ $(BOOT_FILE): $(OBJ_FILES)
 	@mkdir -p bin
 	@$(GCC) $(CFLAGS) -nostdlib -T startup/link.ld $^ -o $@
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
-	@mkdir -p build
+VPATH = $(SRC_DIR) $(ASM_DIR) $(sort $(dir $(TEST_FILES)))
+
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $(BUILD_DIR)
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
 
-$(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
-	@mkdir -p build
-	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
-
-$(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
-	@mkdir -p build
+$(BUILD_DIR)/%.o: %.S
+	@mkdir -p $(BUILD_DIR)
 	@$(GCC) $(CFLAGS) -c $< -o $@
 
