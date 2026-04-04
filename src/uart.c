@@ -106,6 +106,78 @@ void printf(const char *fmt, ...)
     va_end(args_p);
 }
 
+static size_t n_to_s(char* buff, size_t len, uint64_t num, size_t base, bool is_signed)
+{
+    size_t count = 0, buff_count = 0;
+    /* Since the largest 64 bit number is:
+     * 2^64 - 1 = 18446744073709551615
+     * digits = 20
+     */
+    char num_buffer[20];
+
+    /* Handle edge case when num == 0 */
+    if (num == 0){
+        buff[len] = ('0');
+        return 1;
+    }
+
+    if (is_signed && (num >> 31)) {
+        /* Taking 2's compliment if we have a signed number and its MSB is 1 */
+        num = ~(num) + 1;
+        num_buffer[count++] = '-';
+    }
+    for (; num > 0; num /= base) {
+        if ((num % base) > 9) {
+            num_buffer[count++] = 'a' + (char) (num % base) - 10;
+        } else {
+            num_buffer[count++] = '0' + (char) (num % base);
+        }
+    }
+    while(count) {
+        buff[len + (buff_count++)] = num_buffer[--count];
+    }
+    return buff_count;
+}
+
+void sprintf(char* buff, const char *fmt, ...)
+{
+    va_list args_p;
+    size_t count = 0;
+    char *str_val;
+
+    va_start(args_p, fmt);
+    for(size_t fmt_count = 0; fmt[fmt_count] != '\0'; fmt_count++) {
+        if (fmt[fmt_count] != '%')
+        {
+            buff[count++] = fmt[fmt_count];
+        } else {
+            switch (fmt[++fmt_count]) {
+                case 's':
+                    for (str_val = va_arg(args_p, char *); *str_val != '\0'; str_val++) {
+                        buff[count++] = *str_val;
+                    }
+                    break;
+                case 'd':
+                    count += n_to_s(buff, count, va_arg(args_p, uint64_t), 10, true);
+                    break;
+                case 'x':
+                    count += n_to_s(buff, count, va_arg(args_p, uint64_t), 16, false);
+                    break;
+                case 'u':
+                    count += n_to_s(buff, count, va_arg(args_p, uint64_t), 10, false);
+                    break;
+                case 'p':
+                    count += n_to_s(buff, count, va_arg(args_p, uint64_t), 16, false);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+    buff[count] = '\0';
+    va_end(args_p);
+}
+
 int scans(char *s)
 {
     int str_len = 0;
