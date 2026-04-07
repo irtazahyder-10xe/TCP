@@ -26,11 +26,11 @@ ifeq ($(TRACE),true)
 	INTERFACE += -trace "module_*",file=trace.log
 endif
 ifneq ($(GUESTS),0)
-	MACHINE += ,$(GUEST_CFG)
+	MACHINE := $(MACHINE),$(GUEST_CFG)
 	TESTFLAGS += -DGUESTS=$(GUESTS)
 endif
 ifeq ($(CUSTOM_DELEG),true)
-	MACHINE += ,$(DOMAIN_CFG)
+	MACHINE := $(MACHINE),$(DOMAIN_CFG)
 	TESTFLAGS += -DDELEG_CONF
 endif
 ifeq ($(PRIO_INDEX),true)
