@@ -22,8 +22,12 @@ INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
 
 # =================== TEST CONFIGURATIONS ===================
+ifeq ($(DIRECT_MODE),true)
+	MACHINE := -M virt,aia=aplic
+	TESTFLAGS += -DDIRECT_MODE
+endif
 ifeq ($(TRACE),true)
-	INTERFACE += -trace "module_*",file=trace.log
+	INTERFACE += -trace "riscv_msirem_*",file=trace.log
 endif
 ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
@@ -39,9 +43,9 @@ endif
 ifeq ($(PRIV_DELEG),true)
 	TESTFLAGS += -DPRIV_DELEG
 endif
-ifeq ($(DIRECT_MODE),true)
-	MACHINE := -M virt,aia=aplic
-	TESTFLAGS += -DDIRECT_MODE
+ifeq ($(LOGGER),true)
+	DEVICE := -chardev file,id=log,path=serial.log
+	BACKEND := $(BACKEND) -serial chardev:log
 endif
 # =================== GCC ===================
 
