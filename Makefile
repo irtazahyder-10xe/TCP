@@ -47,6 +47,9 @@ ifeq ($(LOGGER),true)
 	DEVICE := -chardev file,id=log,path=serial.log
 	BACKEND := $(BACKEND) -serial chardev:log
 endif
+ifeq ($(MSIREM),true)
+	TESTFLAGS += -DMSIREM
+endif
 # =================== GCC ===================
 
 PREFIX := riscv64-unknown-elf
@@ -109,14 +112,14 @@ clean_qemu:
 build: $(BOOT_FILE)
 	@echo $(TESTFLAGS)
 
-clean: 
-	@rm *.o bin/* build/*
+clean:
+	@rm -f *.o bin/* build/*
 
 disasm:
 	$(OBJDUMP) -xDt $(BOOT_FILE) > misc/boot.disasm
 
 run_vm: $(BOOT_FILE)
-		$(QEMU) $(MACHINE) \
+		@$(QEMU) $(MACHINE) \
 			$(CPUS) \
 			$(ACCEL) \
 			$(DEVICE) \

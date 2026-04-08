@@ -168,9 +168,14 @@ _start:
 	 */
 	csrr t0, mhartid
 	csrw sscratch, t0
+	mv s0, t0
 
-	/* Only hart 0 remains in Machine mode */
+#ifdef MSIREM
+	/* As remapper instructions require M domain access
+	 * hart 0 would remain in M domain
+	 */
 	beqz t0, 1f
+#endif
 
 	/* By default all other harts in supervisor mode */
 	li a1, 0

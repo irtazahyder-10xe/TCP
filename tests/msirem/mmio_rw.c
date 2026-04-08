@@ -50,8 +50,14 @@ int main()
     msirem_insn(2, 0x1234567898765432, MSIREM_WR);
     printf("msirem.rd at [0x8]: %x\n", msirem_insn(1, 0, MSIREM_RD));
     printf("msirem.rdi at [0x10]: %x\n", msirem_insn(0x10, 0, MSIREM_RDI));
-
     msirem_insn(0, 0, MSIREM_FENCE);
+
+    printf("Testing device reset functionality!\n");
+    msirem_insn(4, 0xabcdefabcdefabcd, MSIREM_WR);
+    printf("Old value msirem.rd at [0x20]: %x\n", msirem_insn(4, 0, MSIREM_RD));
+    msirem_insn(6, 0x10, MSIREM_WR);
+    printf("After reset msirem.rd at [0x20]: %x\n", msirem_insn(4, 0, MSIREM_RD));
+    printf("After reset msirem.rd at [0x08]: %x\n", msirem_insn(1, 0, MSIREM_RD));
     return 0;
 }
 
