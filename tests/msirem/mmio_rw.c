@@ -38,11 +38,15 @@ int main()
 
     /* Testing manually writing to MSIREM MMIOs */
     printf("Testing Memory region rw!\n");
-    mmio_write_double(mmsirembase, 0, 0xcafefacedeadbeef);
+    mmio_write_double(mmsirembase, 1, 0xcafefacedeadbeef);
 
-    /* Testing if alias region works as intended */
-    mmio_write_double(mmsirembase + 0x800, 0, 0x1234567890abcdef);
-    printf("New Value: 0x%x\n", mmio_read_double(MSIREM_ADDR, 0));
+    /**
+     * Testing if alias region works as intended
+     * As DOORBELL is at 0x000, alias region maps to [0x008:0x0B0]
+     * hence alias region of 0 -> 0x008
+     */
+    mmio_write_double(mmsirembase + 0x800, 1, 0x1234567890abcdef);
+    printf("New Value: 0x%x\n", mmio_read_double(MSIREM_ADDR, 1));
 
     /* Testing new custom instructions */
     printf("Testing custom instructions\n");
@@ -53,10 +57,10 @@ int main()
     msirem_insn(0, 0, MSIREM_FENCE);
 
     printf("Testing device reset functionality!\n");
-    msirem_insn(4, 0xabcdefabcdefabcd, MSIREM_WR);
-    printf("Old value msirem.rd at [0x20]: %x\n", msirem_insn(4, 0, MSIREM_RD));
-    msirem_insn(6, 0x10, MSIREM_WR);
-    printf("After reset msirem.rd at [0x20]: %x\n", msirem_insn(4, 0, MSIREM_RD));
+    msirem_insn(5, 0xabcdefabcdefabcd, MSIREM_WR);
+    printf("Old value msirem.rd at [0x28]: %x\n", msirem_insn(5, 0, MSIREM_RD));
+    msirem_insn(7, 0x10, MSIREM_WR);
+    printf("After reset msirem.rd at [0x28]: %x\n", msirem_insn(5, 0, MSIREM_RD));
     printf("After reset msirem.rd at [0x08]: %x\n", msirem_insn(1, 0, MSIREM_RD));
     return 0;
 }

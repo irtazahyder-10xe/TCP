@@ -5,10 +5,11 @@ GUESTS ?= 0
 TESTFLAGS = -DHARTS=$(HARTS)
 TEST_FILE ?= tests/aplic/same_eiid_test.c
 # =================== QEMU ===================
-
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
 QEMU_TRACE_BACKENDS := log
+# Add any trace events to be recoreded in this file
+QEMU_TRACE_EVENTS_FILE := events.trace
 
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
@@ -20,14 +21,13 @@ DEVICE :=
 BACKEND := -serial mon:stdio
 INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
-
 # =================== TEST CONFIGURATIONS ===================
 ifeq ($(DIRECT_MODE),true)
 	MACHINE := -M virt,aia=aplic
 	TESTFLAGS += -DDIRECT_MODE
 endif
 ifeq ($(TRACE),true)
-	INTERFACE += -trace "riscv_msirem_*",file=trace.log
+	INTERFACE += -trace events=$(QEMU_TRACE_EVENTS_FILE),file=trace.log
 endif
 ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
@@ -119,7 +119,7 @@ disasm:
 	$(OBJDUMP) -xDt $(BOOT_FILE) > misc/boot.disasm
 
 run_vm: $(BOOT_FILE)
-		@$(QEMU) $(MACHINE) \
+		$(QEMU) $(MACHINE) \
 			$(CPUS) \
 			$(ACCEL) \
 			$(DEVICE) \
