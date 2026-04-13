@@ -1,48 +1,80 @@
 SHELL := /bin/bash
 
+HARTS ?= 1
+GUESTS ?= 0
+TESTFLAGS = -DHARTS=$(HARTS)
+TEST_FILE ?= tests/same_eiid_test.c
 # =================== QEMU ===================
+
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
 
 QEMU := ./env/qemu-system-riscv64
-MACHINE := -M virt,aia=aplic
-CPUS := -cpu rv64,c=off -smp 1,cores=1,threads=1 -m maxmem=16G
+DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
+GUEST_CFG := aia-guests=$(GUESTS)
+MACHINE := -M virt,aia=aplic-imsic
+CPUS := -cpu rv64,c=off -smp sockets=1,cores=$(HARTS),threads=1 -m maxmem=16G
 ACCEL := -accel tcg
-DEVICE := 
+DEVICE :=
 BACKEND := -serial mon:stdio
 INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
+
+# =================== TEST CONFIGURATIONS ===================
+
+ifneq ($(GUESTS),0)
+	MACHINE := $(MACHINE),$(GUEST_CFG)
+	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
+endif
+ifeq ($(CUSTOM_DELEG),true)
+	MACHINE := $(MACHINE),$(DOMAIN_CFG)
+	TESTFLAGS := $(TESTFLAGS) -DDELEG_CONF
+endif
+ifeq ($(PRIO_INDEX),true)
+	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
+endif
+ifeq ($(PRIV_DELEG),true)
+	TESTFLAGS := $(TESTFLAGS) -DPRIV_DELEG
+endif
+ifeq ($(DIRECT_MODE),true)
+	MACHINE := -M virt,aia=aplic
+	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
+endif
 
 # =================== GCC ===================
 
 PREFIX := riscv64-unknown-elf
 GCC := $(PREFIX)-gcc
 OBJDUMP := $(PREFIX)-objdump
-GDB := $(PREFIX)-gdb
+RISCV_GDB := $(PREFIX)-gdb
+x86_GDB := gdb
 
 CPATH := ./include
 LDFLAGS := -fdata-sections -Wl,--gc-sections
 CFLAGS := -march=rv64g -mabi=lp64 -mcmodel=medany -g -I $(CPATH) \
 	  -Wall -Werror -Wcast-align -Wconversion -Wrestrict -Wrestrict \
 	  -Wconversion -Wsign-conversion -Wshadow -Wpointer-arith -Wcast-align \
-	  -Wmissing-prototypes -g -O2 -Wimplicit-fallthrough -Wformat=2 \
-	  -Wformat-security $(LDFLAGS)
+	  -Wmissing-prototypes -gdwarf -O2 -Wimplicit-fallthrough -Wformat=2 \
+	  -Wformat-security $(LDFLAGS) $(TESTFLAGS)
 
 TARGETS := "riscv32-softmmu,riscv64-softmmu"
 ENV_DIR := env
 
 BUILD_DIR := build
 SRC_DIR := src
+TEST_DIR := tests
 ASM_DIR := startup
 
 ASM_FILES := $(wildcard $(ASM_DIR)/*.S)
-C_FILES := $(wildcard $(SRC_DIR)/*.c)
+SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
+# TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
 OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
-	     $(patsubst src/%.c,build/%.o,$(C_FILES))
+	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES)) \
+	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILE)) \
+	     #$(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
 
 BOOT_FILE := bin/boot.elf
 DTB ?=
-
 # xxx-softmmu for system emulation
 # xxx-linux-user for user emulation
 .PHONY: help, build_env, clean_env, build, clean, run_vm, dtb_to_dts, gdb, clean
@@ -68,6 +100,7 @@ clean_qemu:
 	make clean
 
 build: $(BOOT_FILE)
+	@echo $(TESTFLAGS)
 
 clean: 
 	@rm *.o bin/* build/*
@@ -84,10 +117,14 @@ run_vm: $(BOOT_FILE)
 			$(INTERFACE) \
 			$(BOOT)
 		
-gdb:
+gdb_vm:
 	# For now using the -s flag in vm to automatically connect to GDB at
 	# tcp:1234
-	$(GDB) $(BOOT_FILE) -ex "target remote localhost:1234"
+	$(RISCV_GDB) $(BOOT_FILE) -ex "target remote localhost:1234"
+
+gdb_qemu:
+	# run $(arguments) i.e. run -M virt
+	$(x86_GDB) $(QEMU)
 
 dtb_to_dts:
 ifndef DTB
@@ -112,6 +149,11 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p build
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
 
-$(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
+$(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
 	@mkdir -p build
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
+
+$(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
+	@mkdir -p build
+	@$(GCC) $(CFLAGS) -c $< -o $@
+
