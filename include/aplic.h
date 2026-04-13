@@ -5,8 +5,13 @@
  * @name IMSIC Interrupt File addresses
  * @{
  */
-#define MACHINE_IF_ADDR 0x24000000
-#define SUPERVISOR_IF_ADDR 0x28000000
+#ifdef MSIREM
+#define MACHINE_IF_ADDR     0x102000
+#define SUPERVISOR_IF_ADDR  0x102000
+#else
+#define MACHINE_IF_ADDR     0x24000000
+#define SUPERVISOR_IF_ADDR  0x28000000
+#endif
 /** @} */
 
 /**
@@ -98,7 +103,7 @@
 /**
  * @name Maximum IRQ Sources based on QEMU
  */
-#define IRQ_SRC_MAX                    0x60
+#define IRQ_SRC_MAX                    150
 
 /**
  * @name Number of IRQ_DOMAINS

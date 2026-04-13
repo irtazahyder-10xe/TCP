@@ -31,6 +31,9 @@ SECTIONS
     . = ALIGN (0x8);
     _bss_end = .;
   }> DRAM
+  .xdata ALIGN (0x1000) : {
+    *(.xdata)
+  }> DRAM
   .scratch : ALIGN(0x1000) {
     _mscratch = .;
     . += (32 * 64);

@@ -3,11 +3,13 @@ SHELL := /bin/bash
 HARTS ?= 1
 GUESTS ?= 0
 TESTFLAGS = -DHARTS=$(HARTS)
-TEST_FILE ?= tests/same_eiid_test.c
+TEST_FILE ?= tests/aplic/same_eiid_test.c
 # =================== QEMU ===================
-
 QEMU_PATH := /home/lpt-10xe-10/Desktop/10xAssignments/qemu/qemu
 QEMU_FLAGS := --cpu=x86_64 --enable-debug
+QEMU_TRACE_BACKENDS := log
+# Add any trace events to be recoreded in this file
+QEMU_TRACE_EVENTS_FILE := events.trace
 
 QEMU := ./env/qemu-system-riscv64
 DOMAIN_CFG := domain-count=5,domain-mode=M_M_S_M_S,domain-parent=-1_0_0_1_1
@@ -19,28 +21,35 @@ DEVICE :=
 BACKEND := -serial mon:stdio
 INTERFACE := -nographic
 BOOT = $(DEBUG) -bios none -device loader,file=$(BOOT_FILE),addr=0x80000000
-
 # =================== TEST CONFIGURATIONS ===================
-
+ifeq ($(DIRECT_MODE),true)
+	MACHINE := -M virt,aia=aplic
+	TESTFLAGS += -DDIRECT_MODE
+endif
+ifeq ($(TRACE),true)
+	INTERFACE += -trace events=$(QEMU_TRACE_EVENTS_FILE),file=trace.log
+endif
 ifneq ($(GUESTS),0)
 	MACHINE := $(MACHINE),$(GUEST_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DGUESTS=$(GUESTS)
+	TESTFLAGS += -DGUESTS=$(GUESTS)
 endif
 ifeq ($(CUSTOM_DELEG),true)
 	MACHINE := $(MACHINE),$(DOMAIN_CFG)
-	TESTFLAGS := $(TESTFLAGS) -DDELEG_CONF
+	TESTFLAGS += -DDELEG_CONF
 endif
 ifeq ($(PRIO_INDEX),true)
-	TESTFLAGS := $(TESTFLAGS) -DPRIORITY_BASED_INDEX
+	TESTFLAGS += -DPRIORITY_BASED_INDEX
 endif
 ifeq ($(PRIV_DELEG),true)
-	TESTFLAGS := $(TESTFLAGS) -DPRIV_DELEG
+	TESTFLAGS += -DPRIV_DELEG
 endif
-ifeq ($(DIRECT_MODE),true)
-	MACHINE := -M virt,aia=aplic
-	TESTFLAGS := $(TESTFLAGS) -DDIRECT_MODE
+ifeq ($(LOGGER),true)
+	DEVICE := -chardev file,id=log,path=serial.log
+	BACKEND := $(BACKEND) -serial chardev:log
 endif
-
+ifeq ($(MSIREM),true)
+	TESTFLAGS += -DMSIREM
+endif
 # =================== GCC ===================
 
 PREFIX := riscv64-unknown-elf
@@ -67,11 +76,10 @@ ASM_DIR := startup
 
 ASM_FILES := $(wildcard $(ASM_DIR)/*.S)
 SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
-# TEST_FILES := $(wildcard $(TEST_DIR)/*.c)
-OBJ_FILES := $(patsubst startup/%.S,build/%.o,$(ASM_FILES)) \
-	     $(patsubst $(SRC_DIR)/%.c,build/%.o,$(SRC_FILES)) \
-	     $(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILE)) \
-	     #$(patsubst $(TEST_DIR)/%.c,build/%.o,$(TEST_FILES)) \
+TEST_FILES := $(wildcard $(TEST_DIR)/**/*.c)
+OBJ_FILES := $(patsubst %.S,$(BUILD_DIR)/%.o,$(notdir $(ASM_FILES))) \
+	     $(patsubst %.c,$(BUILD_DIR)/%.o,$(notdir $(SRC_FILES))) \
+	     $(patsubst %.c,$(BUILD_DIR)/%.o,$(notdir $(TEST_FILE))) \
 
 BOOT_FILE := bin/boot.elf
 DTB ?=
@@ -79,12 +87,14 @@ DTB ?=
 # xxx-linux-user for user emulation
 .PHONY: help, build_env, clean_env, build, clean, run_vm, dtb_to_dts, gdb, clean
 help:
-	echo "For debugging: make run_vm DEBUG=\"-s -S\""
+	@echo "For debugging: make run_vm DEBUG=\"-s -S\""
+	@echo $(TEST_FILES)
 
 build_env:
 	@mkdir -p $(ENV_DIR); \
 	cd $(ENV_DIR); \
-	$(QEMU_PATH)/configure --target-list=$(TARGETS); \
+	$(QEMU_PATH)/configure --target-list=$(TARGETS) \
+	--enable-trace-backends=$(QEMU_TRACE_BACKENDS); \
 	make -j $(nproc)
 
 clean_env:
@@ -102,8 +112,8 @@ clean_qemu:
 build: $(BOOT_FILE)
 	@echo $(TESTFLAGS)
 
-clean: 
-	@rm *.o bin/* build/*
+clean:
+	@rm -f *.o bin/* build/*
 
 disasm:
 	$(OBJDUMP) -xDt $(BOOT_FILE) > misc/boot.disasm
@@ -145,15 +155,13 @@ $(BOOT_FILE): $(OBJ_FILES)
 	@mkdir -p bin
 	@$(GCC) $(CFLAGS) -nostdlib -T startup/link.ld $^ -o $@
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
-	@mkdir -p build
+VPATH = $(SRC_DIR) $(ASM_DIR) $(sort $(dir $(TEST_FILES)))
+
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $(BUILD_DIR)
 	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
 
-$(BUILD_DIR)/%.o: $(TEST_DIR)/%.c
-	@mkdir -p build
-	@$(GCC) $(CFLAGS) -fno-builtin -c $< -o $@
-
-$(BUILD_DIR)/%.o: $(ASM_DIR)/%.S
-	@mkdir -p build
+$(BUILD_DIR)/%.o: %.S
+	@mkdir -p $(BUILD_DIR)
 	@$(GCC) $(CFLAGS) -c $< -o $@
 

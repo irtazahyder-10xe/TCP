@@ -168,9 +168,16 @@ _start:
 	 */
 	csrr t0, mhartid
 	csrw sscratch, t0
-	bnez t0, 3f
+	mv s0, t0
 
-	/* By default all harts in supervisor mode */
+#ifdef MSIREM
+	/* As remapper instructions require M domain access
+	 * hart 0 would remain in M domain
+	 */
+	beqz t0, 1f
+#endif
+
+	/* By default all other harts in supervisor mode */
 	li a1, 0
 #ifdef GUESTS
 	/* If GUESTS is defined then all harts start
@@ -184,7 +191,7 @@ _start:
 
 	/* Checking HART ID, and making only the 0th core do initialization */
 	bnez s0, 3f
-
+1:
 	/* Initializing the uart */
 	call init_uart
 
@@ -344,3 +351,13 @@ end:
 	wfi
 	/* Unlocking hart 1 as it is in wfi state when hart N is invoked */
 	j 3b
+
+	/* This section is going to be used to execute custom riscv insn */
+	.section .xdata, "awx"
+	.global custom_rv_insn
+	.option norvc
+custom_rv_insn:
+	/* Instruction overwrites the word below */
+	nop
+	ret
+	.size custom_rv_insn, .-custom_rv_insn

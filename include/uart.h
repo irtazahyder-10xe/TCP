@@ -54,6 +54,14 @@ void putc(char c);
 void printf(const char* fmt, ...);
 
 /**
+ * @brief Saves formatted string into buffer
+ *
+ * @param buff Buffer to store the string
+ * @param fmt Formatted string similar to the C printf
+ */
+void sprintf(char* buff, const char* fmt, ...);
+
+/**
  * @brief Receives the character on UART
  *
  * @return char Character in RBR
